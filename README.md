@@ -90,11 +90,14 @@ Quando o RPG é aberto pelo Arcade, o jogo envia apenas o resultado de pontuaç�
 - melhorar acessibilidade de menus, diálogos e indicadores do HUD;
 - adicionar uma página de changelog para as próximas versões.
 
-## Projetos relacionados
+## Jogos relacionados
 
-- [GotaVértice](https://github.com/gabrielaraujo-eng/GotaVertice) · [aplicação](https://gotavertice-gj.web.app/apresentacao/)
-- [Arcade Gabriel](https://github.com/gabrielaraujo-eng/arcade-site) · [abrir arcade](https://gabriel-lucio-arcade-c27ec.web.app/)
-- [Portfólio de projetos](https://github.com/gabrielaraujo-eng/projetos)
+- [Bastião 3D](https://github.com/gabrielaraujo-eng/bastiao-3d)
+- [SuperMauricio](https://github.com/gabrielaraujo-eng/super-mauricio)
+- [Clicker](https://github.com/gabrielaraujo-eng/clicker)
+- [Xadrez](https://github.com/gabrielaraujo-eng/xadrez)
+- [Cassino Pixel](https://github.com/gabrielaraujo-eng/cassino-pixel)
+- [5h no Banheiro](https://github.com/gabrielaraujo-eng/5h-no-banheiro)
 
 ## Créditos
 
