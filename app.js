@@ -3069,7 +3069,7 @@ let HOVER = null, MODAL = null, WIN = null, WS = { sel: null, tab: 'inv' };
 const KEYS = {}, JOY = { x: 0, y: 0, on: false };
 
 /* ---------- Mensagens ---------- */
-function toast(t, c) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; if (c) d.style.color = c; $('#toasts').appendChild(d); setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3200); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove(); }
+function toast(t, c) { const d = document.createElement('div'); d.setAttribute('role', 'status'); d.className = 'toast'; d.textContent = t; if (c) d.style.color = c; $('#toasts').appendChild(d); setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3200); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove(); }
 let _banT = 0;
 function banner(t, s = '', dur = 2.6) { const b = $('#banner'); b.innerHTML = `<b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}`; b.className = 'show'; clearTimeout(_banT); _banT = setTimeout(() => b.className = '', dur * 1000); }
 function log(html, cls) { const l = $('#chatlog'), d = document.createElement('div'); d.innerHTML = html; if (cls) d.className = cls; l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
@@ -3251,9 +3251,9 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.cfg; if (!k) return; CFG[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; saveCfg(); AU.setVol(); });
 
 /* ---------- HUD ---------- */
-function setBarEl(el, v, m, txt) { el.firstElementChild.style.width = clamp(v / m * 100, 0, 100) + '%'; el.lastElementChild.textContent = txt != null ? txt : fmt(v) + ' / ' + fmt(m); }
+function setBarEl(el, v, m, txt) { const pct = clamp(v / m * 100, 0, 100); el.firstElementChild.style.width = pct + '%'; el.lastElementChild.textContent = txt != null ? txt : fmt(v) + ' / ' + fmt(m); el.setAttribute('aria-valuenow', String(Math.round(v))); el.setAttribute('aria-valuemax', String(Math.round(m))); el.setAttribute('aria-valuetext', txt != null ? txt : fmt(v) + ' de ' + fmt(m)); }
 function buildHotbar() {
-  $('#hot').innerHTML = SKILLS[P.cls].map((s, i) => `<button class="hk" data-act="skill" data-i="${i}" id="sk${i}"><i>${ic(s.id)}</i><em></em><kbd>${i + 1}</kbd><small></small></button>`).join('') +
+  $('#hot').innerHTML = SKILLS[P.cls].map((s, i) => `<button class="hk" data-act="skill" data-i="${i}" id="sk${i}" aria-label="${esc(s.n)}"><i>${ic(s.id)}</i><em></em><kbd>${i + 1}</kbd><small></small></button>`).join('') +
     `<button class="hk pot" data-act="pot" data-k="h"><i>${ic('potH')}</i><kbd>Q</kbd><small id="ph"></small></button><button class="hk pot" data-act="pot" data-k="m"><i>${ic('potM')}</i><kbd>R</kbd><small id="pm"></small></button><button class="hk pot" data-act="dodge" id="skd"><i>${ic('dodge')}</i><em></em><kbd>Esp</kbd></button>`;
   $('#pc').innerHTML = ic(P.cls);
   const MB = { inv: 'bag', char: 'char', skills: 'book', quests: 'quest', map: 'map', menu: 'gear' };

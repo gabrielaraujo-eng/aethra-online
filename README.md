@@ -18,7 +18,7 @@
 - **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
 - **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
 
-A versão integrada ao Arcade é identificada como **RPG 2.6.7** e aparece no catálogo como **Aethra Online**.
+A versão integrada ao Arcade é identificada como **RPG 2.6.8** e aparece no catálogo como **Aethra Online**.
 
 ## O que foi melhorado nesta separação
 
@@ -66,6 +66,7 @@ Também é possível usar qualquer servidor estático, como o Live Server do VS 
 - saves validados por schema versionado, com limites para progresso, itens, quests, coordenadas e habilidades;
 - último save válido mantido como backup por slot para recuperação automática de corrupção;
 - bibliotecas Three.js r128 com SRI, carregamento sequencial e fallback local versionado quando uma CDN falhar;
+- HUD, combate e controles com landmarks semânticos, nomes acessíveis, regiões ao vivo, barras ARIA, foco visível e movimento reduzido;
 - `postMessage` para enviar o nível do jogador ao Arcade quando incorporado em um `iframe`.
 
 O jogo é uma experiência client-side. Não há backend próprio neste repositório e nenhum dado pessoal é enviado pelo jogo de forma independente.
