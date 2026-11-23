@@ -1,21 +1,49 @@
+const ARCADE_ORIGINS = new Set(['https://gabriel-lucio-arcade-c27ec.web.app']);
 const arcadeValues = new Map();
 try {
   for (const [key, value] of JSON.parse(window.name || '[]')) arcadeValues.set(key, value);
 } catch {}
-function arcadePersist() {
+function getArcadeParentOrigin() {
+  if (window.parent === window) return null;
+  const candidates = [];
+  try { if (document.referrer) candidates.push(new URL(document.referrer).origin); } catch {}
+  try { if (location.ancestorOrigins && location.ancestorOrigins[0]) candidates.push(location.ancestorOrigins[0]); } catch {}
+  return candidates.find(origin => ARCADE_ORIGINS.has(origin)) || null;
+}
+const arcadeParentOrigin = getArcadeParentOrigin();
+function postToArcade(message) {
+  if (!arcadeParentOrigin || window.parent === window || !ARCADE_ORIGINS.has(arcadeParentOrigin)) return false;
+  window.parent.postMessage(message, arcadeParentOrigin);
+  return true;
+}
+function arcadeSnapshot() {
   const snapshot = JSON.stringify([...arcadeValues]);
-  if (snapshot.length > 250000) return;
+  return snapshot.length <= 250000 ? snapshot : null;
+}
+function arcadePersist() {
+  const snapshot = arcadeSnapshot();
+  if (!snapshot) return;
   window.name = snapshot;
-  parent.postMessage({ type: 'arcade:save', snapshot }, '*');
+  postToArcade({ type: 'arcade:save', snapshot });
 }
 const arcadeStorage = {
   getItem: key => arcadeValues.get(key) ?? null,
   setItem: (key, value) => { arcadeValues.set(key, String(value)); arcadePersist(); },
   removeItem: key => { arcadeValues.delete(key); arcadePersist(); }
 };
+function isTrustedArcadeMessage(event) {
+  return !!arcadeParentOrigin && event.source === window.parent && event.origin === arcadeParentOrigin && event.data && typeof event.data.type === 'string';
+}
+addEventListener('message', event => {
+  if (!isTrustedArcadeMessage(event)) return;
+  if (event.data.type === 'arcade:request-save') {
+    const snapshot = arcadeSnapshot();
+    if (snapshot) postToArcade({ type: 'arcade:save', snapshot });
+  }
+});
 function arcadeReport(score) {
   if (Number.isSafeInteger(score) && score >= 0 && score <= 1000000000) {
-    parent.postMessage({ type: 'arcade:result', score }, '*');
+    postToArcade({ type: 'arcade:result', score });
   }
 }
 
