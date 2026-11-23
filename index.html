@@ -82,12 +82,22 @@
     ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js', './assets/vendor/three-r128/examples/js/postprocessing/ShaderPass.js', 'sha384-I3lsvPeDJYFrEAzn/TA0yhc/SCYKwpyq8lKzHYKohu43H9f7xc/Q9ZWgSVUDl3'],
     ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js', './assets/vendor/three-r128/examples/js/postprocessing/UnrealBloomPass.js', 'sha384-aVQ2QnWkoxhOefDB0YZB64OPVzujvccydpcC7UqMDJUK0ChwA382zOHmrWHGDRRa']
   ];
+  function loadScript(src, integrity, onload, fallback) {
+    const tag = document.createElement('script');
+    tag.src = src;
+    if (integrity) { tag.integrity = integrity; tag.crossOrigin = 'anonymous'; }
+    tag.onload = onload;
+    tag.onerror = () => {
+      tag.remove();
+      if (fallback) return loadScript(fallback, '', onload, null);
+      document.getElementById('load').textContent = 'Não foi possível carregar as bibliotecas do jogo.';
+    };
+    document.head.appendChild(tag);
+  }
   function next(i) {
-    if (i === files.length) { const app = document.createElement('script'); app.src = './app.js'; document.head.appendChild(app); return; }
-    const [cdn, local, integrity] = files[i], tag = document.createElement('script');
-    tag.src = cdn; tag.integrity = integrity; tag.crossOrigin = 'anonymous';
-    tag.onerror = () => { tag.onerror = () => document.getElementById('load').textContent = 'Não foi possível carregar as bibliotecas do jogo.'; tag.integrity = ''; tag.crossOrigin = ''; tag.src = local; };
-    tag.onload = () => next(i + 1); document.head.appendChild(tag);
+    if (i === files.length) return loadScript('./app.js', '', () => {}, null);
+    const [cdn, local, integrity] = files[i];
+    loadScript(cdn, integrity, () => next(i + 1), local);
   }
   next(0);
 }());

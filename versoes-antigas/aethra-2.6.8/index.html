@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aethra Online — RPG 2.5D de Gabriel Lúcio</title><meta name="description" content="Explore Aethra, evolua seu personagem e enfrente Malvorath em um RPG 2.5D criado por Gabriel Lúcio." /><meta name="theme-color" content="#0b0916" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://gabrielaraujo-eng.github.io/aethra-online/" />
+<link rel="icon" type="image/svg+xml" href="./assets/aethra-favicon.svg" />
+
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gabrielaraujo-eng.github.io/aethra-online/" />
+<meta property="og:title" content="Aethra Online — RPG 2.5D" />
+<meta property="og:description" content="Explore Aethra, evolua seu personagem e enfrente Malvorath em um RPG 2.5D criado por Gabriel Lúcio." />
+<meta property="og:image" content="https://gabrielaraujo-eng.github.io/aethra-online/assets/aethra-cover.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Capa do RPG Aethra Online" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Aethra Online — RPG 2.5D" />
+<meta name="twitter:description" content="Explore Aethra, evolua seu personagem e enfrente Malvorath em um RPG 2.5D." />
+<meta name="twitter:image" content="https://gabrielaraujo-eng.github.io/aethra-online/assets/aethra-cover.png" />
+<meta name="twitter:image:alt" content="Capa do RPG Aethra Online" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+    <meta name="author" content="Gabriel Lúcio — gabrielaraujo-eng" />
+    <meta name="keywords" content="Aethra Online, RPG 2.5D, jogo online, Gabriel Lúcio, aventura" />
+
+
+</head>
+<body>
+<div id="game"></div>
+<div id="hurt"></div>
+<div id="dmg"></div>
+<main id="hud" aria-label="Interface do jogo" hidden>
+  <section id="pframe" aria-label="Status do personagem">
+    <div id="pc">🗡️</div>
+    <div class="pf"><div id="pn"></div>
+      <div class="bar hp" id="php"><i></i><span></span></div>
+      <div class="bar mp" id="pmp"><i></i><span></span></div>
+      <div id="buffs"></div>
+    </div>
+  </section>
+  <section id="tframe" aria-label="Alvo selecionado" hidden><b></b><div class="bar hp"><i></i><span></span></div><small class="ex"></small></section>
+  <section id="bossbar" aria-label="Barra de vida do chefe" hidden><b></b><div class="bar boss"><i></i><span></span></div></section>
+  <div id="speech"></div>
+  <div id="mmwrap"><canvas id="mini" width="180" height="180"></canvas><div id="zone"></div><div id="gold"></div></div>
+  <nav id="menubtns" aria-label="Menus do jogo">
+    <button data-act="menu" data-w="inv" title="Mochila (I)" aria-label="Abrir mochila">🎒</button>
+    <button data-act="menu" data-w="char" id="bC" title="Personagem (C)" aria-label="Abrir personagem">👤</button>
+    <button data-act="menu" data-w="skills" id="bK" title="Habilidades (K)" aria-label="Abrir habilidades">✨</button>
+    <button data-act="menu" data-w="quests" title="Missões (J)" aria-label="Abrir missões">📜</button>
+    <button data-act="menu" data-w="map" title="Mapa (M)" aria-label="Abrir mapa">🗺️</button>
+    <button data-act="menu" data-w="menu" title="Menu (Esc)" aria-label="Abrir menu">⚙️</button>
+  </nav>
+  <div id="tracker"></div>
+  <section id="chat" aria-label="Chat"><div id="chatlog" role="log" aria-live="polite"></div><label class="sr-only" for="chatin">Mensagem do chat</label><input id="chatin" maxlength="80" placeholder="Enter para conversar…" autocomplete="off"></section>
+  <div id="hot"></div>
+  <div class="bar xp" id="xpb"><i></i><span></span></div>
+  <div id="prompt" hidden></div>
+  <div id="touch"><div id="joy"><div id="joyk"></div></div>
+    <button id="tAtk" data-act="act" aria-label="Atacar">⚔️</button><button id="tDodge" data-act="dodge" aria-label="Esquivar">💨</button></div>
+</main>
+<div id="banner" role="status" aria-live="assertive"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="tip" role="status" aria-live="polite"></div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title" hidden></div>
+<div id="win" role="dialog" aria-modal="true" aria-label="Menu do jogo" hidden></div>
+<div id="overlay" hidden></div>
+<div id="title" role="main" aria-live="polite" hidden></div>
+<div id="fade"></div>
+<div id="load">Carregando o mundo de Aethra…</div>
+<script>
+(function () {
+  const files = [
+    ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', './assets/vendor/three-r128/three.min.js', 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu'],
+    ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js', './assets/vendor/three-r128/examples/js/shaders/CopyShader.js', 'sha384-nhO9toQuMo5osCuA0l+YFpSqscZWxDu251Bnho2gD3kSPv1neEwHg0LyEmrA+mPj'],
+    ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js', './assets/vendor/three-r128/examples/js/shaders/LuminosityHighPassShader.js', 'sha384-mY+ii969jnDCI2HjRHftH2NZVkIO5ZGUkcnGCg3oVJ3kVstWQXwerYWBg+nbUG4R'],
+    ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js', './assets/vendor/three-r128/examples/js/postprocessing/EffectComposer.js', 'sha384-GkidzTYmQg24v13sa3xhBBbvOLbVLO1QxfyKLdOWweQqNqS/iWwUst2T1fER2Xrg'],
+    ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js', './assets/vendor/three-r128/examples/js/postprocessing/RenderPass.js', 'sha384-2EpLreWSFuZsk4hcSplXLhlHd/wzvDNF907bTGIXSXM0SlhJNzy4YK0DhBFvkFEs'],
+    ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js', './assets/vendor/three-r128/examples/js/postprocessing/ShaderPass.js', 'sha384-I3lsvPeDJYFrEAzn/TA0yhc/SCYKwpyq8lKzHYKohu43H9f7xc/Q9ZWgSVUDl3'],
+    ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js', './assets/vendor/three-r128/examples/js/postprocessing/UnrealBloomPass.js', 'sha384-aVQ2QnWkoxhOefDB0YZB64OPVzujvccydpcC7UqMDJUK0ChwA382zOHmrWHGDRRa']
+  ];
+  function loadScript(src, integrity, onload, fallback) {
+    const tag = document.createElement('script');
+    tag.src = src;
+    if (integrity) { tag.integrity = integrity; tag.crossOrigin = 'anonymous'; }
+    tag.onload = onload;
+    tag.onerror = () => {
+      tag.remove();
+      if (fallback) return loadScript(fallback, '', onload, null);
+      document.getElementById('load').textContent = 'Não foi possível carregar as bibliotecas do jogo.';
+    };
+    document.head.appendChild(tag);
+  }
+  function next(i) {
+    if (i === files.length) return loadScript('./app.js', '', () => {}, null);
+    const [cdn, local, integrity] = files[i];
+    loadScript(cdn, integrity, () => next(i + 1), local);
+  }
+  next(0);
+}());
+</script>
+</body>
+</html>
