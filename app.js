@@ -3437,6 +3437,32 @@ const LOOK = { skin: ['#f7dcc4', '#f1c9a0', '#e0a882', '#c68a5e', '#8d5a3c', '#5
 const HSN = { short: 'Curto', spiky: 'Espetado', long: 'Longo', braids: 'Tranças', bun: 'Coque', bald: 'Careca' };
 
 /* ---------- Exportar / importar personagem (para jogar em outro aparelho) ---------- */
+const SAVE_SCHEMA_VERSION = 2;
+const SAVE_BACKUP_SUFFIX = '_backup';
+const SAVE_LIMITS = { maxLevel: 100, maxGold: 1000000000, maxCoordinate: 2000, maxItems: INV_MAX };
+const isRecord = v => v && typeof v === 'object' && !Array.isArray(v);
+const finiteNumber = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+const integer = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+function validItem(it) {
+  if (!isRecord(it) || !Number.isSafeInteger(it.u) || it.u < 1 || !SLOTS.includes(it.s) || !integer(it.t, 0, 6) || !integer(it.il, 1, 100) || !integer(it.r, 0, RAR.length - 1) || !integer(it.up, 0, 20) || !isRecord(it.af)) return false;
+  if (it.s === 'arma' && it.c != null && !CLS[it.c]) return false;
+  return Object.entries(it.af).every(([k, v]) => AFX[k] && finiteNumber(v, -10000, 10000));
+}
+function validSave(v) {
+  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !integer(v.time, 0, 100000000000) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
+  if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
+  if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
+  if (!Object.entries(v.cons).every(([k, n]) => ['h1', 'm1', 'scroll'].includes(k) && integer(n, 0, 9999))) return false;
+  if (!Object.entries(v.mats).every(([k, n]) => typeof k === 'string' && integer(n, 0, 999999))) return false;
+  if (!v.inv.every(validItem) || !Object.values(v.eq).every(validItem)) return false;
+  return v.ways.every(n => integer(n, 0, WAYS.length - 1)) && v.bnt.every(n => typeof n === 'string' && n.length <= 64) && v.bOff.every(n => typeof n === 'string' && n.length <= 64);
+}
+function validOrBackup(slot, raw) {
+  if (validSave(raw)) return raw;
+  const backup = store.get(slotKey(slot) + SAVE_BACKUP_SUFFIX);
+  if (validSave(backup)) { store.set(slotKey(slot), backup); return backup; }
+  return null;
+}
 const SAVE_TAG = 'AETHRA1:';
 const toB64 = str => { const b = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(bin); };
 const fromB64 = b64 => { const bin = atob(b64), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return new TextDecoder().decode(b); };
@@ -3445,7 +3471,7 @@ function unpackSave(t) {
   try {
     t = String(t || ''); const i = t.indexOf(SAVE_TAG); if (i < 0) return null;
     const v = JSON.parse(fromB64(t.slice(i + SAVE_TAG.length).replace(/[^A-Za-z0-9+/=]/g, '')));
-    return v && v.v === 2 && CLS[v.cls] && v.name ? v : null;
+    return validSave(v) ? v : null;
   } catch (e) { return null; }
 }
 function closeSaveBox() { const b = document.getElementById('sbox'); if (b) b.remove(); }
@@ -3479,7 +3505,9 @@ function importBox() {
     let slot = -1; for (let i = 0; i < NSLOTS; i++) { const o = store.get(slotKey(i)); if (!o) { slot = slot < 0 ? i : slot; } else if (o.name === v.name && o.uid === v.uid && o.cls === v.cls && o.ach && v.ach) { slot = i; break; } }
     if (slot < 0) return toast('Todas as vagas estão ocupadas. Apague um personagem primeiro.', '#ff7a7a');
     const old = store.get(slotKey(slot)); if (old && (old.lv > v.lv) && !d.dataset.ok) { d.dataset.ok = 1; return toast(`Já existe ${old.name} Nv ${old.lv} aqui (mais avançado). Clique de novo para substituir.`, '#ffb040'); }
-    store.set(slotKey(slot), v); closeSaveBox(); toast(`✅ ${v.name} importado na vaga ${slot + 1}!`, '#5fe08a'); showTitle();
+    if (!validSave(v)) return toast('Save incompatível ou corrompido', '#ff7a7a');
+    const key = slotKey(slot), previous = store.get(key); if (validSave(previous)) store.set(key + SAVE_BACKUP_SUFFIX, previous);
+    store.set(key, v); closeSaveBox(); toast(`✅ ${v.name} importado na vaga ${slot + 1}!`, '#5fe08a'); showTitle();
   };
 }
 
@@ -3525,7 +3553,7 @@ let CR = null;
 const NSLOTS = 6; let SLOT = 0;
 const slotKey = i => 'aethra3d_slot' + i;
 function migrateSaves() { const old = store.get('aethra3d_v2'); if (old && old.v === 2 && !store.get(slotKey(0))) { store.set(slotKey(0), old); store.del('aethra3d_v2'); } }
-const loadSaves = () => [...Array(NSLOTS)].map((_, i) => { const v = store.get(slotKey(i)); return v && v.v === 2 && CLS[v.cls] ? v : null; });
+const loadSaves = () => [...Array(NSLOTS)].map((_, i) => validOrBackup(i, store.get(slotKey(i))));
 function launchSlot(i, mode) {
   const saves = loadSaves(); if (!saves[i]) return; SLOT = i; P = saves[i]; store.set('aethra3d_last', i);
   startGame(false); if (mode === 'inf') setTimeout(() => arenaStart(), 700); if (mode === 'rush') setTimeout(() => arenaStart('rush'), 700);
@@ -3672,7 +3700,14 @@ function startGame(isNew) {
   if (IS_TOUCH) document.body.classList.add('touch');
   saveGame();
 }
-function saveGame() { if (!P || GAME === 'title' || GAME === 'create' || !P.name) return; P.x = PL.x; P.z = PL.z; if (PL.dead) P.hp = 1; store.set(slotKey(SLOT), P); }
+function saveGame() {
+  if (!P || GAME === 'title' || GAME === 'create' || !P.name) return;
+  P.x = PL.x; P.z = PL.z; if (PL.dead) P.hp = 1;
+  if (!validSave(P)) { console.warn('Save rejeitado: schema inválido'); return; }
+  const key = slotKey(SLOT), previous = store.get(key);
+  if (validSave(previous)) store.set(key + SAVE_BACKUP_SUFFIX, previous);
+  store.set(key, P);
+}
 setInterval(() => { if (GAME === 'play') saveGame(); }, 15000);
 addEventListener('beforeunload', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
