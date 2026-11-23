@@ -1,8 +1,24 @@
 const ARCADE_ORIGINS = new Set(['https://gabriel-lucio-arcade-c27ec.web.app']);
+const STORAGE_VERSION_KEY = 'aethra3d_storage_version';
+let nativeStorage = null, storageAvailable = false, storageWarningShown = false;
+try {
+  nativeStorage = window.localStorage;
+  const probe = '__aethra_storage_probe__';
+  nativeStorage.setItem(probe, '1'); nativeStorage.removeItem(probe);
+  storageAvailable = true;
+} catch {}
 const arcadeValues = new Map();
 try {
   for (const [key, value] of JSON.parse(window.name || '[]')) arcadeValues.set(key, value);
 } catch {}
+if (storageAvailable) {
+  try {
+    if (nativeStorage.getItem(STORAGE_VERSION_KEY) !== '1') {
+      for (const [key, value] of arcadeValues) if (nativeStorage.getItem(key) === null) nativeStorage.setItem(key, String(value));
+      nativeStorage.setItem(STORAGE_VERSION_KEY, '1');
+    }
+  } catch { storageAvailable = false; }
+}
 function getArcadeParentOrigin() {
   if (window.parent === window) return null;
   const candidates = [];
@@ -17,19 +33,38 @@ function postToArcade(message) {
   return true;
 }
 function arcadeSnapshot() {
-  const snapshot = JSON.stringify([...arcadeValues]);
+  if (!storageAvailable || !nativeStorage) return null;
+  const entries = [];
+  for (let i = 0; i < nativeStorage.length; i++) {
+    const key = nativeStorage.key(i);
+    if (key && key.startsWith('aethra3d_')) entries.push([key, nativeStorage.getItem(key)]);
+  }
+  const snapshot = JSON.stringify(entries);
   return snapshot.length <= 250000 ? snapshot : null;
 }
 function arcadePersist() {
   const snapshot = arcadeSnapshot();
-  if (!snapshot) return;
-  window.name = snapshot;
-  postToArcade({ type: 'arcade:save', snapshot });
+  if (snapshot) postToArcade({ type: 'arcade:save', snapshot });
+}
+function warnStorageUnavailable() {
+  if (!storageWarningShown && typeof toast === 'function' && $('#toasts')) {
+    storageWarningShown = true;
+    toast('⚠️ O navegador bloqueou o salvamento local. Não feche esta aba sem exportar o personagem.', '#ffb040');
+  }
 }
 const arcadeStorage = {
-  getItem: key => arcadeValues.get(key) ?? null,
-  setItem: (key, value) => { arcadeValues.set(key, String(value)); arcadePersist(); },
-  removeItem: key => { arcadeValues.delete(key); arcadePersist(); }
+  getItem: key => {
+    if (storageAvailable && nativeStorage) { try { return nativeStorage.getItem(key); } catch { storageAvailable = false; } }
+    return arcadeValues.get(key) ?? null;
+  },
+  setItem: (key, value) => {
+    if (storageAvailable && nativeStorage) { try { nativeStorage.setItem(key, String(value)); arcadePersist(); return true; } catch { storageAvailable = false; } }
+    arcadeValues.set(key, String(value)); warnStorageUnavailable(); return false;
+  },
+  removeItem: key => {
+    if (storageAvailable && nativeStorage) { try { nativeStorage.removeItem(key); arcadePersist(); return true; } catch { storageAvailable = false; } }
+    arcadeValues.delete(key); warnStorageUnavailable(); return false;
+  }
 };
 function isTrustedArcadeMessage(event) {
   return !!arcadeParentOrigin && event.source === window.parent && event.origin === arcadeParentOrigin && event.data && typeof event.data.type === 'string';
@@ -46,6 +81,7 @@ function arcadeReport(score) {
     postToArcade({ type: 'arcade:result', score });
   }
 }
+
 
 /* =====================================================================
    AETHRA ONLINE 2.5D — Edição Completa

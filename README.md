@@ -18,7 +18,7 @@
 - **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
 - **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
 
-A versão integrada ao Arcade é identificada como **RPG 2.6.4** e aparece no catálogo como **Aethra Online**.
+A versão integrada ao Arcade é identificada como **RPG 2.6.5** e aparece no catálogo como **Aethra Online**.
 
 ## O que foi melhorado nesta separação
 
@@ -62,7 +62,7 @@ Também é possível usar qualquer servidor estático, como o Live Server do VS 
 - HTML, CSS e JavaScript no mesmo arquivo para facilitar a distribuição;
 - [Three.js r128](https://threejs.org/) para o mundo 3D, câmera, iluminação e pós-processamento;
 - Google Fonts — Cinzel e Nunito;
-- `localStorage` para configurações e slots de personagem;
+- `localStorage` versionado como armazenamento primário para configurações e slots de personagem;
 - `postMessage` para enviar o nível do jogador ao Arcade quando incorporado em um `iframe`.
 
 O jogo é uma experiência client-side. Não há backend próprio neste repositório e nenhum dado pessoal é enviado pelo jogo de forma independente.
@@ -78,7 +78,7 @@ O jogo é uma experiência client-side. Não há backend próprio neste reposit�
 
 ## Privacidade e dados locais
 
-Os personagens, configurações e progresso ficam no armazenamento local do navegador. Use **Exportar personagem** dentro do jogo para gerar um código de backup e **Importar personagem** para restaurá-lo em outro navegador. Limpar os dados do site pode apagar os slots locais.
+Os personagens, configurações e progresso ficam no `localStorage` versionado do navegador. A integração com o Arcade é opcional e serve apenas para sincronização; se o navegador bloquear o armazenamento, o jogo avisa para que você exporte o personagem. Use **Exportar personagem** dentro do jogo para gerar um código de backup e **Importar personagem** para restaurá-lo em outro navegador. Limpar os dados do site pode apagar os slots locais.
 
 Quando o RPG é aberto pelo Arcade, o jogo envia apenas o resultado de pontuação previsto pela integração (`arcade:result`) e o snapshot de salvamento (`arcade:save`) para a janela pai. O jogo só envia mensagens quando está incorporado pelo Arcade autorizado, usando uma origem explícita e validação de origem/remetente nas mensagens recebidas.
 
