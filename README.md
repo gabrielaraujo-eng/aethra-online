@@ -68,6 +68,8 @@ Também é possível usar qualquer servidor estático, como o Live Server do VS 
 - bibliotecas Three.js r128 com SRI, carregamento sequencial e fallback local versionado quando uma CDN falhar;
 - HUD, combate e controles com landmarks semânticos, nomes acessíveis, regiões ao vivo, barras ARIA, foco visível e movimento reduzido;
 - hotfix do carregador de bibliotecas: fallback CDN/local recria o elemento de script para evitar travamento na tela de carregamento;
+- área de conquistas reorganizada em categorias e filtros, com contagem baseada apenas nas conquistas oficiais;
+- ícones de conquistas renderizados como SVGs próprios, sem dependência de emojis do sistema;
 - `postMessage` para enviar o nível do jogador ao Arcade quando incorporado em um `iframe`.
 
 O jogo é uma experiência client-side. Não há backend próprio neste repositório e nenhum dado pessoal é enviado pelo jogo de forma independente.

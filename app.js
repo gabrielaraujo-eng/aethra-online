@@ -655,31 +655,36 @@ const NPCS = [
 
 /* ===================== CONQUISTAS ===================== */
 const ACH = [
-  { id: 'kill1', n: 'Primeiro Sangue', d: 'Derrote seu primeiro monstro.', i: '🩸' },
-  { id: 'kill100', n: 'Caçador', d: 'Derrote 100 monstros.', i: '🏹' },
-  { id: 'kill500', n: 'Exterminador', d: 'Derrote 500 monstros.', i: '💀' },
-  { id: 'elite10', n: 'Elite da Elite', d: 'Derrote 10 monstros de elite.', i: '⭐' },
-  { id: 'boss1', n: 'Matador de Reis', d: 'Derrote o Rei Slime.', i: '👑' },
-  { id: 'boss5', n: 'Guardiões Caídos', d: 'Derrote os 5 guardiões corrompidos.', i: '💎' },
-  { id: 'final', n: 'Lenda de Aethra', d: 'Derrote Malvorath, o Devorador.', i: '🌅' },
-  { id: 'nodeath', n: 'Intocável', d: 'Derrote um guardião sem morrer durante a luta.', i: '🛡️' },
-  { id: 'rich', n: 'Rico', d: 'Tenha 5.000 de ouro.', i: '💰' },
-  { id: 'legend', n: 'Lendário', d: 'Equipe um item Lendário.', i: '🟠' },
-  { id: 'smith', n: 'Mestre Ferreiro', d: 'Refine um item até +7.', i: '⚒️' },
-  { id: 'explorer', n: 'Explorador', d: 'Descubra todas as Pedras de Teleporte.', i: '🧭' },
-  { id: 'lv30', n: 'Veterano', d: 'Alcance o nível 30.', i: '🎖️' },
-  { id: 'bounty10', n: 'Caçador de Recompensas', d: 'Complete 10 contratos do Quadro de Caçadas.', i: '📜' },
-  { id: 'ng', n: 'Mais Uma Vez', d: 'Comece um Novo Jogo+.', i: '🔁' },
-  { id: 'hard', n: 'Sem Moleza', d: 'Derrote Malvorath no Difícil ou acima.', i: '🔥' },
-  { id: 'imp', n: 'O Impossível', d: 'Derrote Malvorath no Impossível.', i: '💀' },
-  { id: 'wave10', n: 'Gladiador', d: 'Chegue à onda 10 da Arena Infinita.', i: '⚔️' },
-  { id: 'wave25', n: 'Lenda da Arena', d: 'Chegue à onda 25 da Arena Infinita.', i: '♾️' },
-  { id: 'ultra', n: 'Ultra Lenda', d: 'Derrote Malvorath no Ultra Impossível.', i: '☠️' },
-  { id: 'gabriel', n: 'Mais Forte que o Gabriel', d: 'Derrote Malvorath no modo Gabriel.', i: '🔴' },
-  { id: 'rush', n: 'Caçador de Reis', d: 'Vença o Desafio dos Chefes.', i: '👑' },
-  { id: 'mini', n: 'Jogador da Taverna', d: 'Vença um minijogo.', i: '🎲' },
-  { id: 'master', n: 'Mestre Absoluto', d: 'Gaste 25 pontos em Talentos.', i: '🌟' }
+  { id: 'kill1', n: 'Primeiro Sangue', d: 'Derrote seu primeiro monstro.', icon: 'atk', cat: 'combate' },
+  { id: 'kill100', n: 'Caçador', d: 'Derrote 100 monstros.', icon: 'w', cat: 'combate' },
+  { id: 'kill500', n: 'Exterminador', d: 'Derrote 500 monstros.', icon: 'skull', cat: 'combate' },
+  { id: 'elite10', n: 'Elite da Elite', d: 'Derrote 10 monstros de elite.', icon: 'star', cat: 'combate' },
+  { id: 'boss1', n: 'Matador de Reis', d: 'Derrote o Rei Slime.', icon: 'star', cat: 'chefes' },
+  { id: 'boss5', n: 'Guardiões Caídos', d: 'Derrote os 5 guardiões corrompidos.', icon: 'stone', cat: 'chefes' },
+  { id: 'final', n: 'Lenda de Aethra', d: 'Derrote Malvorath, o Devorador.', icon: 'star', cat: 'chefes' },
+  { id: 'nodeath', n: 'Intocável', d: 'Derrote um guardião sem morrer durante a luta.', icon: 'escudo', cat: 'chefes' },
+  { id: 'rich', n: 'Rico', d: 'Tenha 5.000 de ouro.', icon: 'coin', cat: 'progresso' },
+  { id: 'legend', n: 'Lendário', d: 'Equipe um item Lendário.', icon: 'stone', cat: 'progresso' },
+  { id: 'smith', n: 'Mestre Ferreiro', d: 'Refine um item até +7.', icon: 'w', cat: 'progresso' },
+  { id: 'explorer', n: 'Explorador', d: 'Descubra todas as Pedras de Teleporte.', icon: 'map', cat: 'exploração' },
+  { id: 'lv30', n: 'Veterano', d: 'Alcance o nível 30.', icon: 'star', cat: 'progresso' },
+  { id: 'bounty10', n: 'Caçador de Recompensas', d: 'Complete 10 contratos do Quadro de Caçadas.', icon: 'quest', cat: 'progresso' },
+  { id: 'ng', n: 'Mais Uma Vez', d: 'Comece um Novo Jogo+.', icon: 'infinity', cat: 'progresso' },
+  { id: 'hard', n: 'Sem Moleza', d: 'Derrote Malvorath no Difícil ou acima.', icon: 'flame', cat: 'desafios' },
+  { id: 'imp', n: 'O Impossível', d: 'Derrote Malvorath no Impossível.', icon: 'skull', cat: 'desafios' },
+  { id: 'wave10', n: 'Gladiador', d: 'Chegue à onda 10 da Arena Infinita.', icon: 'atk', cat: 'desafios' },
+  { id: 'wave25', n: 'Lenda da Arena', d: 'Chegue à onda 25 da Arena Infinita.', icon: 'infinity', cat: 'desafios' },
+  { id: 'ultra', n: 'Ultra Lenda', d: 'Derrote Malvorath no Ultra Impossível.', icon: 'skull', cat: 'desafios' },
+  { id: 'gabriel', n: 'Mais Forte que o Gabriel', d: 'Derrote Malvorath no modo Gabriel.', icon: 'flame', cat: 'desafios' },
+  { id: 'rush', n: 'Caçador de Reis', d: 'Vença o Desafio dos Chefes.', icon: 'star', cat: 'desafios' },
+  { id: 'mini', n: 'Jogador da Taverna', d: 'Vença um minijogo.', icon: 'star', cat: 'diversão' },
+  { id: 'master', n: 'Mestre Absoluto', d: 'Gaste 25 pontos em Talentos.', icon: 'star', cat: 'progresso' }
 ];
+const ACH_CAT_NAMES = { combate: 'Combate', chefes: 'Chefes', progresso: 'Progresso', exploração: 'Exploração', desafios: 'Desafios', diversão: 'Diversão' };
+const ACH_FILTERS = [['all', 'Todas'], ['unlocked', 'Concluídas'], ['pending', 'Pendentes'], ...Object.entries(ACH_CAT_NAMES)];
+const achUnlocked = a => !!(P && P.ach && P.ach[a.id]);
+const achCount = () => ACH.reduce((n, a) => n + (achUnlocked(a) ? 1 : 0), 0);
+const achFilterMatch = (a, filter) => filter === 'all' || (filter === 'unlocked' && achUnlocked(a)) || (filter === 'pending' && !achUnlocked(a)) || a.cat === filter;
 
 /* ===================== OUTROS AVENTUREIROS (clima de MMO) ===================== */
 const BOT_NAMES = ['xX_Sombra_Xx', 'LunaMaga', 'Pedrão99', 'Kaio_Arqueiro', 'DragonSlayerBR', 'Bia.exe', 'TioDaPoção', 'NinjaDaVila', 'Mestre_Yuri', 'GabiGamer', 'ZéDaEspada', 'Tainá_Raio'];
@@ -2867,7 +2872,7 @@ function spinWheel(chance, ok, it, done) {
 }
 
 /* ---------- Conquistas ---------- */
-function ach(id) { if (!P || P.ach[id] || !ACH.find(a => a.id === id)) return; P.ach[id] = Date.now(); const a = ACH.find(a => a.id === id); AU.play('ach'); achPop(a); log(`🏆 Conquista: <b>${a.n}</b>`); }
+function ach(id) { const a = ACH.find(x => x.id === id); if (!P || !a || achUnlocked(a)) return; P.ach[a.id] = Date.now(); AU.play('ach'); achPop(a); log(`🏆 Conquista: <b>${a.n}</b>`); }
 
 /* ---------- Diálogos dos NPCs ---------- */
 function talk(id) {
@@ -3075,7 +3080,7 @@ function banner(t, s = '', dur = 2.6) { const b = $('#banner'); b.innerHTML = `<
 function log(html, cls) { const l = $('#chatlog'), d = document.createElement('div'); d.innerHTML = html; if (cls) d.className = cls; l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
 let _spT = 0;
 function speech(n, t) { const s = $('#speech'); s.innerHTML = `<b>${esc(n)}</b> ${esc(t)}`; s.className = 'show'; clearTimeout(_spT); _spT = setTimeout(() => s.className = '', 5000); }
-function achPop(a) { const d = document.createElement('div'); d.className = 'ach'; d.innerHTML = `<i>${a.i}</i><div><small>Conquista desbloqueada</small><b>${a.n}</b><span>${a.d}</span></div>`; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400); }
+function achPop(a) { const d = document.createElement('div'); d.className = 'ach'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite'); d.innerHTML = `<i>${ic(a.icon, 'achic')}</i><div><small>Conquista desbloqueada</small><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400); }
 function tip(id, t) { if (!P) return; P.tut = P.tut || {}; if (P.tut[id]) return; P.tut[id] = 1; setTimeout(() => { const d = $('#tip'); d.innerHTML = '💡 ' + esc(t); d.className = 'show'; setTimeout(() => d.className = '', 7000); }, 600); }
 function fade(fn) { const f = $('#fade'); f.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => f.style.opacity = 0, 120); }, 380); }
 
@@ -3144,12 +3149,15 @@ const WR_ = {
     const stpBar = P.pts > 1 ? `<div class="stpbar"><small>Pontos por clique:</small>${[1, 5, 10, 25, 50, 'max'].map(n => `<button class="sm ${stp === n ? 'on' : ''}" data-act="step" data-n="${n}">${n === 'max' ? 'Máx' : n}</button>`).join('')}</div>` : '';
     const a = stpBar + Object.keys(ATTR).map(k => `<div class="attr"><span><b>${ATTR[k].n}</b> ${P.attr[k]}<small>${ATTR[k].d}</small></span>${P.pts > 0 ? `<button class="sm" data-act="attr" data-k="${k}">+${stpN}</button>${P.pts > 1 ? `<button class="sm" data-act="attr" data-k="${k}" data-all="1">Tudo</button>` : ''}` : ''}</div>`).join('');
     const st = ['atk', 'def', 'hp', 'mp', 'crit', 'aspd', 'move', 'ls'].map(k => `<div class="st"><span>${STAT_N[k]}</span><b>${PCT[k] ? Math.round(S[k] * 10) / 10 + '%' : fmt(S[k])}</b></div>`).join('');
-    const ac = ACH.map(x => `<div class="achi ${P.ach[x.id] ? 'on' : ''}" title="${esc(x.d)}"><i>${x.i}</i><span><b>${x.n}</b><small>${x.d}</small></span></div>`).join('');
+    const achFilter = ACH_FILTERS.some(([k]) => k === WS.ach) ? WS.ach : 'all';
+    const visibleAch = ACH.filter(x => achFilterMatch(x, achFilter));
+    const acFilters = ACH_FILTERS.map(([k, label]) => `<button class="sm ${achFilter === k ? 'on' : ''}" data-act="achfilter" data-filter="${k}" aria-pressed="${achFilter === k}">${label}</button>`).join('');
+    const ac = visibleAch.map(x => { const on = achUnlocked(x); return `<article class="achi ${on ? 'on' : 'pending'}" role="listitem" title="${esc(x.d)}" aria-label="${on ? 'Concluída' : 'Pendente'}: ${esc(x.n)}. ${esc(x.d)}"><i>${ic(x.icon, 'achic')}</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small><em>${on ? 'Concluída' : 'Pendente'} · ${ACH_CAT_NAMES[x.cat]}</em></span></article>`; }).join('') || '<p class="mut">Nenhuma conquista nesta categoria.</p>';
     const tm = Math.floor(P.time / 60);
     return `<div class="cols"><div><h4>${ic(P.cls)} ${esc(P.name)} — ${CLS[P.cls].n[P.f]} Nv ${P.lv}${P.ng ? ` · NG+${P.ng}` : ''} · <span style="color:${DF().c}">${DF().n}</span></h4><p class="mut">${CLS[P.cls].pas}</p>
     <h4>Atributos ${P.pts ? `<em class="up">(${P.pts} pontos)</em> <button class="sm" data-act="auto">Auto</button>` : ''} <button class="sm" data-act="resetat">Redistribuir</button></h4>${a}<h4>Estatísticas</h4>${st}
     <p class="mut">Monstros derrotados: ${P.kills} · Elites: ${P.elites} · Mortes: ${P.deaths} · Tempo: ${Math.floor(tm / 60)}h${tm % 60}m</p></div>
-    <div><h4>🏆 Conquistas (${Object.keys(P.ach).length}/${ACH.length})</h4><div class="achs">${ac}</div></div></div>`;
+    <div class="achpanel"><h4>${ic('star')} Conquistas <span class="achcount">${achCount()}/${ACH.length}</span></h4><p class="mut achhint">${achCount() === ACH.length ? 'Todas as conquistas foram concluídas.' : `${ACH.length - achCount()} ainda pendentes.`}</p><div class="achfilters" role="group" aria-label="Filtrar conquistas">${acFilters}</div><div class="achs" role="list" aria-label="Lista de conquistas">${ac}</div></div></div>`;
   },
   skills() {
     const tab = WS.sk || 'hab', spent = SKILLS[P.cls].reduce((n, x) => n + Math.max(0, (P.sk[x.id] || 0) - 1), 0), tl = P.tal || {}, tsum = Object.values(tl).reduce((x, y) => x + y, 0);
@@ -3223,6 +3231,7 @@ const ACT = {
   resetsk() { let n = 0; for (const s of SKILLS[P.cls]) if (P.sk[s.id] > 1) { n += P.sk[s.id] - 1; P.sk[s.id] = 1; } if (P.tal) { for (const k in P.tal) n += P.tal[k]; P.tal = {}; calc(); } if (!n) return toast('Nenhum ponto gasto ainda'); P.spts += n; AU.play('ui'); toast(`${n} pontos de habilidade devolvidos`, '#5fe08a'); refreshWin(); },
   auto() { const a = CLS[P.cls].auto, tot = Object.values(a).reduce((x, y) => x + y); while (P.pts > 0) { let best = null, bv = -1e9; for (const k in a) { const v = a[k] / tot - P.attr[k] / Math.max(1, Object.values(P.attr).reduce((x, y) => x + y)); if (a[k] && v > bv) { bv = v; best = k; } } P.attr[best]++; P.pts--; } calc(); refreshWin(); },
   sktab(d) { WS.sk = d.t; AU.play('ui'); refreshWin(); },
+  achfilter(d) { if (ACH_FILTERS.some(([k]) => k === d.filter)) { WS.ach = d.filter; AU.play('ui'); refreshWin(); } },
   talup(d) { const t = TALENTS.find(x => x.k === d.k); if (!t) return; P.tal = P.tal || {}; let n = 0; while (n < +d.n && P.spts > 0 && !t.cap(P.tal[t.k] || 0)) { P.spts--; P.tal[t.k] = (P.tal[t.k] || 0) + 1; n++; } if (!n) { AU.play('err'); return toast('Sem pontos de habilidade', '#ff7a7a'); } calc(); AU.play('level'); if (Object.values(P.tal).reduce((x, y) => x + y, 0) >= 25) ach('master'); refreshWin(); },
   skup(d) { const s = SKILLS[P.cls][d.i]; if (P.spts > 0 && P.sk[s.id] < SK_MAX) { P.spts--; P.sk[s.id]++; AU.play('level'); refreshWin(); } },
   buyc(d) { buyCons(d.k, +d.n); }, buyg(d) { buyGear(+d.i); refreshWin(); },
@@ -3670,7 +3679,7 @@ function showEnding() {
   GAME = 'ending'; const o = $('#overlay'); o.hidden = false; o.className = 'ending'; AU.music('vitoria');
   const tm = Math.floor(P.time / 60);
   o.innerHTML = `<div class="sbox end"><h1>🌅 Fim</h1>${ENDING_STORY.map(l => `<p>${esc(tx(l))}</p>`).join('')}
-  <div class="estats"><div><b>${P.lv}</b><small>Nível</small></div><div><b>${fmt(P.kills)}</b><small>Monstros</small></div><div><b>${P.deaths}</b><small>Mortes</small></div><div><b>${Math.floor(tm / 60)}h${String(tm % 60).padStart(2, '0')}</b><small>Tempo</small></div><div><b>${Object.keys(P.ach).length}/${ACH.length}</b><small>Conquistas</small></div></div>
+  <div class="estats"><div><b>${P.lv}</b><small>Nível</small></div><div><b>${fmt(P.kills)}</b><small>Monstros</small></div><div><b>${P.deaths}</b><small>Mortes</small></div><div><b>${Math.floor(tm / 60)}h${String(tm % 60).padStart(2, '0')}</b><small>Tempo</small></div><div><b>${achCount()}/${ACH.length}</b><small>Conquistas</small></div></div>
   <p class="cred">Aethra Online — criado por <b>Gabriel Lúcio De Araújo</b><br><a href="https://github.com/gabrielaraujo-eng" target="_blank" rel="noopener noreferrer">github.com/gabrielaraujo-eng</a></p>
   <div class="row"><button id="eCred">🏆 Créditos</button><button id="eCont">Continuar explorando</button><button class="pri" id="eNG">🔁 Novo Jogo+ (monstros +30 níveis, loot melhor)</button></div></div>`;
   $('#eCred').onclick = showCredits;
