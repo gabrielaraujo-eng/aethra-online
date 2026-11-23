@@ -2150,7 +2150,30 @@ function equip(it) {
   AU.play('open'); buildPlayer(); calc(); refreshWin();
 }
 function unequip(slot) { if (!P.eq[slot]) return; if (P.inv.length >= INV_MAX) return toast('🎒 Mochila cheia!'); P.inv.push(P.eq[slot]); delete P.eq[slot]; buildPlayer(); calc(); refreshWin(); }
-function sellItem(it) { const i = P.inv.indexOf(it); if (i < 0) return; P.inv.splice(i, 1); const v = Math.round(itemValue(it) / 4); P.gold += v; AU.play('coin'); log(`Vendeu ${esc(itemName(it))} por ${v}💰`); refreshWin(); }
+const isItemEquipped = it => Object.values(P.eq).some(eq => eq === it || (eq && eq.u === it.u));
+const isItemProtected = it => !!(it.fav || it.favorite || it.protected || it.locked || it.sellable === false);
+const isSellEligible = it => P.inv.includes(it) && it.r === 0 && !isItemEquipped(it) && !isItemProtected(it);
+function sellItem(it) {
+  if (!isSellEligible(it)) { toast('Este item é raro, protegido ou não pode ser vendido', '#ffb040'); return false; }
+  const i = P.inv.indexOf(it); if (i < 0) return false;
+  P.inv.splice(i, 1); const v = Math.round(itemValue(it) / 4); P.gold += v; AU.play('coin'); log(`Vendeu ${esc(itemName(it))} por ${v}💰`); refreshWin(); return true;
+}
+function eligibleSaleSummary() {
+  const items = P.inv.filter(isSellEligible);
+  return { items, gold: items.reduce((n, it) => n + Math.round(itemValue(it) / 4), 0) };
+}
+function confirmSellEligible() {
+  const { items, gold } = eligibleSaleSummary();
+  if (!items.length) return toast('Nenhum item comum elegível para venda', '#ffb040');
+  const d = saveBox('Vender itens elegíveis', `<p>Serão vendidos <b>${items.length} item(ns) comum(ns)</b> por <b>${fmt(gold)} ouro</b>.</p><p class="mut">Itens raros, equipados, favoritos ou protegidos não serão vendidos.</p><div class="row"><button class="pri" id="confirmSellEligible">Confirmar venda</button><button id="cancelSellEligible">Cancelar</button></div>`);
+  d.querySelector('#cancelSellEligible').onclick = closeSaveBox;
+  d.querySelector('#confirmSellEligible').onclick = () => {
+    const sale = eligibleSaleSummary();
+    if (!sale.items.length) return closeSaveBox();
+    P.inv = P.inv.filter(it => !sale.items.includes(it)); P.gold += sale.gold;
+    AU.play('coin'); log(`Vendeu ${sale.items.length} itens comuns por ${sale.gold}💰`); saveGame(); closeSaveBox(); WS.sel = null; toast(`Venda concluída: ${sale.items.length} item(ns) · +${fmt(sale.gold)} ouro`, '#5fe08a'); refreshWin();
+  };
+}
 
 /* ---------- Atributos ---------- */
 function calc() {
@@ -3127,7 +3150,7 @@ function refreshWin() { if (!WIN || !P) return; const el = $('#win'); el.classNa
 const statLine = (k, v) => `<div class="st"><span>${STAT_N[k]}</span><b>${PCT[k] ? '+' + (Math.round(v * 10) / 10) + '%' : '+' + Math.round(v)}</b></div>`;
 function itemHTML(it, opts = {}) {
   const st = itemStats(it), cur = P.eq[it.s], cs = cur && cur !== it ? itemStats(cur) : null;
-  let h = `<div class="ih" style="--rc:${RAR[it.r].c}"><div class="in">${itemIcon(it)} ${esc(itemName(it))}</div><small>${RAR[it.r].n} · ${SLOT_N[it.s]} · Nível ${it.il}</small>`;
+  let h = `<div class="ih" style="--rc:${RAR[it.r].c}"><div class="in">${itemIcon(it)} ${esc(itemName(it))}</div><small>${RAR[it.r].n} · ${SLOT_N[it.s]} · Nível ${it.il}</small>${cs ? `<small class="compare">Comparando com: ${esc(itemName(cur))}</small>` : ''}`;
   for (const k in st) { const diff = cs ? st[k] - (cs[k] || 0) : 0; h += `<div class="st"><span>${STAT_N[k]}</span><b>${PCT[k] ? '+' + (Math.round(st[k] * 10) / 10) + '%' : '+' + Math.round(st[k])}${cs && Math.abs(diff) >= .5 ? ` <em class="${diff > 0 ? 'up' : 'dn'}">${diff > 0 ? '▲' : '▼'}${Math.abs(Math.round(diff))}</em>` : ''}</b></div>`; }
   if (cs) for (const k in cs) if (!(k in st)) h += `<div class="st"><span>${STAT_N[k]}</span><b><em class="dn">▼${Math.round(cs[k])}</em></b></div>`;
   return h + `<small>Valor de venda: ${Math.round(itemValue(it) / 4)}💰</small></div>`;
@@ -3136,13 +3159,15 @@ const slotBox = it => it ? `<div class="slot" style="--rc:${RAR[it.r].c}">${item
 const findItem = u => P.inv.find(i => i.u == u) || Object.values(P.eq).find(i => i && i.u == u);
 const WR_ = {
   inv() {
-    let eq = SLOTS.map(s => `<div class="eqr" data-act="sel" data-u="${P.eq[s] ? P.eq[s].u : ''}"><small>${SLOT_N[s]}</small>${slotBox(P.eq[s])}<span>${P.eq[s] ? `<b style="color:${RAR[P.eq[s].r].c}">${esc(itemName(P.eq[s]))}</b>` : '<i class="mut">vazio</i>'}</span></div>`).join('');
-    let grid = ''; for (let i = 0; i < INV_MAX; i++) { const it = P.inv[i]; grid += it ? `<div class="cell ${WS.sel == it.u ? 'on' : ''}" data-act="sel" data-u="${it.u}">${slotBox(it)}</div>` : '<div class="cell"></div>'; }
+    let eq = SLOTS.map(s => `<div class="eqr" data-act="sel" data-u="${P.eq[s] ? P.eq[s].u : ''}" role="${P.eq[s] ? 'button' : 'group'}" tabindex="${P.eq[s] ? '0' : '-1'}" aria-label="${P.eq[s] ? `Selecionar ${esc(itemName(P.eq[s]))} equipado` : `Slot ${SLOT_N[s]} vazio`}"><small>${SLOT_N[s]}</small>${slotBox(P.eq[s])}<span>${P.eq[s] ? `<b style="color:${RAR[P.eq[s].r].c}">${esc(itemName(P.eq[s]))}</b>` : '<i class="mut">vazio</i>'}</span></div>`).join('');
+    let grid = ''; for (let i = 0; i < INV_MAX; i++) { const it = P.inv[i]; grid += it ? `<div class="cell ${WS.sel == it.u ? 'on' : ''}" data-act="sel" data-u="${it.u}" role="group" aria-label="Item: ${esc(itemName(it))}">${slotBox(it)}<button class="cell-equip" data-act="equip" data-u="${it.u}" aria-label="Equipar ${esc(itemName(it))}">${ic(it.s === 'arma' ? 'w' : 'star')}</button></div>` : '<div class="cell" aria-hidden="true"></div>'; }
     const sel = WS.sel && findItem(WS.sel);
-    const det = sel ? itemHTML(sel) + `<div class="row">${P.eq[sel.s] === sel ? `<button data-act="uneq" data-s="${sel.s}">Desequipar</button>` : `<button class="pri" data-act="equip" data-u="${sel.u}">Equipar</button><button data-act="sell" data-u="${sel.u}">Vender (${Math.round(itemValue(sel) / 4)}💰)</button>`}</div>` : '<p class="mut">Clique num item para ver detalhes.</p>';
+    const detAction = sel && P.eq[sel.s] === sel ? `<button data-act="uneq" data-s="${sel.s}">Desequipar</button>` : sel ? `<button class="pri" data-act="equip" data-u="${sel.u}">Equipar agora</button>${isSellEligible(sel) ? `<button data-act="sell" data-u="${sel.u}">Vender (${Math.round(itemValue(sel) / 4)}💰)</button>` : '<small class="mut">Venda bloqueada para item raro/protegido.</small>'}` : '';
+    const det = sel ? itemHTML(sel) + `<div class="row">${detAction}</div>` : '<p class="mut">Selecione um item para ver detalhes e comparação.</p>';
     const cons = Object.keys(CONS).filter(k => P.cons[k] > 0).map(k => `<div class="cons" title="${esc(CONS[k].d || '')}"><span>${ic(CONS_IC[k])} ${CONS[k].n} <b>×${P.cons[k]}</b></span>${k[0] === 'h' || k[0] === 'm' || k === 'scroll' || k === 'elixir' ? `<button data-act="usec" data-k="${k}">Usar</button>` : ''}</div>`).join('') || '<p class="mut">Nenhum.</p>';
+    const sale = eligibleSaleSummary();
     return `<div class="cols"><div><h4>Equipado</h4>${eq}<div class="sum">⚔️ ATK <b>${S.atk}</b> · 🛡️ DEF <b>${S.def}</b> · ❤️ <b>${S.hp}</b> · 💧 <b>${S.mp}</b></div><h4>Consumíveis</h4>${cons}</div>
-    <div><h4>Mochila (${P.inv.length}/${INV_MAX}) <button class="sm" data-act="sellc">Vender comuns</button></h4><div class="grid">${grid}</div><div class="det">${det}</div></div></div>`;
+    <div><h4>Mochila (${P.inv.length}/${INV_MAX}) <button class="sm" data-act="sellc" ${sale.items.length ? '' : 'disabled'}>Vender elegíveis (${sale.items.length})</button></h4><div class="grid">${grid}</div><div class="det">${det}</div></div></div>`;
   },
   char() {
     const stp = WS.step || 1, stpN = stp === 'max' ? P.pts : Math.min(stp, P.pts);
@@ -3221,8 +3246,8 @@ const ACT = {
   close() { closeWin(); }, win(d) { WIN = null; openWin(d.w); },
   sel(d) { if (d.u) { WS.sel = +d.u; AU.play('ui'); refreshWin(); } },
   equip(d) { const it = findItem(d.u); if (it) equip(it); }, uneq(d) { unequip(d.s); },
-  sell(d) { const it = findItem(d.u); if (it) { sellItem(it); WS.sel = null; refreshWin(); } },
-  sellc() { const l = P.inv.filter(i => i.r === 0); l.forEach(sellItem); toast(l.length ? `Vendeu ${l.length} itens comuns` : 'Nenhum item comum'); },
+  sell(d) { const it = findItem(d.u); if (it && sellItem(it)) { WS.sel = null; refreshWin(); } },
+  sellc() { confirmSellEligible(); },
   usec(d) { const k = d.k; if (k[0] === 'h' || k[0] === 'm') { const own = P.cons; const keep = {}; ['1', '2', '3'].forEach(n => { if (k[0] + n !== k) { keep[k[0] + n] = own[k[0] + n]; own[k[0] + n] = 0; } }); usePotion(k[0]); Object.assign(own, keep); } else if (k === 'scroll') { closeWin(); useScroll(); } else if (k === 'elixir') { P.cons.elixir--; PL.buffs.elixir = 600; AU.play('buff'); toast('⚗️ +50% de experiência por 10 minutos!', '#c9a8ff'); } refreshWin(); },
   attr(d) { if (P.pts > 0) { const stp = WS.step || 1, n = d.all ? P.pts : (stp === 'max' ? P.pts : Math.min(stp, P.pts)); P.pts -= n; P.attr[d.k] += n; AU.play('ui'); calc(); refreshWin(); } },
   relore(d) { const b = AFTER[LORE_ORDER[+d.i]]; if (b) { closeWin(); dialog({ n: b.who, i: b.i }, b.lines, [{ t: 'Fechar' }]); } },
@@ -3359,6 +3384,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), chat = $('#chatin');
   if (document.activeElement === chat) { if (k === 'enter') { sendChat(chat.value); chat.value = ''; chat.blur(); } else if (k === 'escape') chat.blur(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const invCell = e.target.closest && e.target.closest('.cell[data-u], .eqr[data-u]');
+  if (invCell && !e.target.closest('button') && (k === 'enter' || k === ' ')) { e.preventDefault(); WS.sel = +invCell.dataset.u; AU.play('ui'); refreshWin(); return; }
   if (GAME === 'cine') { if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); finishCine(); } return; }
   if (MG.on) { if (k === 'escape') closeMini(); else if (MG.key) { e.preventDefault(); MG.key(k); } return; }
   if (GAME !== 'play') { if (GAME === 'intro' && (k === ' ' || k === 'enter')) introNext(); if (k === 'escape' && WIN) closeWin(); return; }
@@ -3461,10 +3488,11 @@ function validSave(v) {
   if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !integer(v.time, 0, 100000000000) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
   if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
-  if (!Object.entries(v.cons).every(([k, n]) => ['h1', 'm1', 'scroll'].includes(k) && integer(n, 0, 9999))) return false;
+  if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
   if (!Object.entries(v.mats).every(([k, n]) => typeof k === 'string' && integer(n, 0, 999999))) return false;
   if (!v.inv.every(validItem) || !Object.values(v.eq).every(validItem)) return false;
-  return v.ways.every(n => integer(n, 0, WAYS.length - 1)) && v.bnt.every(n => typeof n === 'string' && n.length <= 64) && v.bOff.every(n => typeof n === 'string' && n.length <= 64);
+  const validBounty = b => isRecord(b) && SP[b.sp] && integer(b.n, 1, 100000) && integer(b.c, 0, 100000) && integer(b.gold, 0, SAVE_LIMITS.maxGold) && integer(b.xp, 0, 1000000000) && (!('done' in b) || typeof b.done === 'boolean');
+  return v.ways.every(n => integer(n, 0, WAYS.length - 1)) && v.bnt.every(validBounty) && v.bOff.every(validBounty);
 }
 function validOrBackup(slot, raw) {
   if (validSave(raw)) return raw;
@@ -3483,11 +3511,14 @@ function unpackSave(t) {
     return validSave(v) ? v : null;
   } catch (e) { return null; }
 }
-function closeSaveBox() { const b = document.getElementById('sbox'); if (b) b.remove(); }
+let SBOX_FOCUS = null;
+function closeSaveBox() { const b = document.getElementById('sbox'); const f = SBOX_FOCUS; SBOX_FOCUS = null; if (b) b.remove(); if (f && f.isConnected && typeof f.focus === 'function') f.focus(); }
 function saveBox(title, body) {
-  closeSaveBox(); const d = document.createElement('div'); d.id = 'sbox';
-  d.innerHTML = `<div class="sbc"><h3>${title}</h3>${body}</div>`; document.body.appendChild(d);
-  d.addEventListener('mousedown', e => e.stopPropagation()); d.addEventListener('keydown', e => e.stopPropagation());
+  const previous = document.activeElement; closeSaveBox(); SBOX_FOCUS = previous;
+  const d = document.createElement('div'); d.id = 'sbox';
+  d.innerHTML = `<div class="sbc" role="dialog" aria-modal="true" aria-labelledby="sboxTitle"><h3 id="sboxTitle">${title}</h3>${body}</div>`; document.body.appendChild(d);
+  d.addEventListener('mousedown', e => e.stopPropagation()); d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeSaveBox(); });
+  const first = d.querySelector('button:not([disabled]), textarea, input'); if (first) first.focus();
   return d;
 }
 function exportSlot(i) {
