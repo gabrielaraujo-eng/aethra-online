@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.15';
+const GAME_VERSION = '2.6.16';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -3517,7 +3517,9 @@ function validSave(v) {
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
   if (!Object.entries(v.mats).every(([k, n]) => typeof k === 'string' && integer(n, 0, 999999))) return false;
-  if (!v.inv.every(validItem) || !Object.values(v.eq).every(validItem)) return false;
+  if (!v.inv.every(validItem) || !Object.entries(v.eq).every(([slot, it]) => SLOTS.includes(slot) && validItem(it))) return false;
+  const itemIds = [...v.inv, ...Object.values(v.eq)].map(it => it.u);
+  if (new Set(itemIds).size !== itemIds.length) return false;
   const validBounty = b => isRecord(b) && SP[b.sp] && integer(b.n, 1, 100000) && integer(b.c, 0, 100000) && integer(b.gold, 0, SAVE_LIMITS.maxGold) && integer(b.xp, 0, 1000000000) && (!('done' in b) || typeof b.done === 'boolean');
   return v.ways.every(n => integer(n, 0, WAYS.length - 1)) && v.bnt.every(validBounty) && v.bOff.every(validBounty);
 }
