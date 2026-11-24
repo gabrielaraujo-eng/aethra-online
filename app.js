@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.20';
+const GAME_VERSION = '2.6.21';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -2204,7 +2204,8 @@ function eligibleSaleSummary() {
 function confirmSellEligible() {
   const { items, gold } = eligibleSaleSummary();
   if (!items.length) return toast('Nenhum item comum elegível para venda', '#ffb040');
-  const d = saveBox('Vender itens elegíveis', `<p>Serão vendidos <b>${items.length} item(ns) comum(ns)</b> por <b>${fmt(gold)} ouro</b>.</p><p class="mut">Itens raros, equipados, favoritos ou protegidos não serão vendidos.</p><div class="row"><button class="pri" id="confirmSellEligible">Confirmar venda</button><button id="cancelSellEligible">Cancelar</button></div>`);
+  const excluded = P.inv.length - items.length;
+  const d = saveBox('Vender itens elegíveis', `<p>Serão vendidos <b>${items.length} item(ns) comum(ns)</b> por <b>${fmt(gold)} ouro</b>.</p><p class="mut">${excluded} item(ns) permanecerão na bolsa: raros, equipados, favoritos ou protegidos nunca entram nesta operação.</p><div class="row"><button class="pri" id="confirmSellEligible">Confirmar venda</button><button id="cancelSellEligible">Cancelar</button></div>`);
   d.querySelector('#cancelSellEligible').onclick = closeSaveBox;
   d.querySelector('#confirmSellEligible').onclick = () => {
     const sale = eligibleSaleSummary();
