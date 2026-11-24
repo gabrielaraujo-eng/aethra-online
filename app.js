@@ -126,7 +126,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.27';
+const GAME_VERSION = '2.6.28';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -231,10 +231,15 @@ const ABYSS = {
   spawn: [1000, 74], exit: [1000, 80], arena: [1000, 215, 22], arenaExit: [1000, 234]
 };
 const SPAWN = [0, 7];
-const CAVES = [
-  { id: 'moon', n: 'Caverna da Lua', x: -52, z: -74, r: 5, reward: 70 },
-  { id: 'ember', n: 'Gruta das Brasas', x: 76, z: -151, r: 5, reward: 110 },
-  { id: 'frost', n: 'Gruta do Gelo Antigo', x: -119, z: 91, r: 5, reward: 150 }
+const TREASURE_CHESTS = [
+  { id: 'windmill', n: 'Baú do Moinho', x: -27, z: -35, reward: 70 },
+  { id: 'farm', n: 'Baú da Fazenda', x: -41, z: -17, reward: 85 },
+  { id: 'forest', n: 'Baú da Floresta', x: -70, z: 58, reward: 110 },
+  { id: 'desert', n: 'Baú do Deserto', x: 108, z: 18, reward: 135 },
+  { id: 'pyramid', n: 'Baú da Pirâmide', x: 104, z: 53, reward: 160 },
+  { id: 'tundra', n: 'Baú da Tundra', x: -128, z: -76, reward: 190 },
+  { id: 'volcano', n: 'Baú Vulcânico', x: 31, z: -169, reward: 230 },
+  { id: 'abyss', n: 'Baú do Abismo', x: 1000, z: 66, reward: 300 }
 ];
 
 /* ===================== DIFICULDADE ===================== */
@@ -1658,7 +1663,7 @@ function Hraw(x, z) {
   for (const f of FLATS) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + f.fall) h = f.y + (h - f.y) * sstep(f.r, f.r + f.fall, d); }
   for (const v of MARKS.volcanoes) { const d = Math.hypot(x - v.x, z - v.z); if (d < v.r) { h += v.h * Math.pow(1 - d / v.r, 1.4); const cr = v.r * .2; if (d < cr) h -= (1 - d / cr) * v.h * .45; } }
   const oa = MARKS.oasis, od = Math.hypot(x - oa.x, z - oa.z);
-  if (od < oa.r + 3) h = lerp(h, oa.y - .45, 1 - sstep(oa.r - 2, oa.r + 3, od));
+  if (od < oa.r + 3) h = lerp(h, oa.y - 1.4, 1 - sstep(oa.r - 2, oa.r + 3, od));
   for (const l of LAVA) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r + 2.5) h = lerp(h, l.y - .9, 1 - sstep(l.r - 1, l.r + 2.5, d)); }
   return h;
 }
@@ -1989,7 +1994,7 @@ function buildMarks() {
     B.box(3, 4, .6, '#3a2a1a', p.x, y + 2, p.z - 12.1);
     addCol(p.x, p.z, 12); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => addCol(p.x + a * 8.5, p.z + b * 8.5, 4.6)); }
   // oásis e lago gelado
-  { const oa = MARKS.oasis; disc(oa.x, oa.y - .45, oa.z, oa.r + .6, WATER_MAT);
+  { const oa = MARKS.oasis; disc(oa.x, oa.y - .45, oa.z, oa.r + .6, WATER_MAT); addCol(oa.x, oa.z, oa.r - .4);
     const lk = MARKS.lake, ly = H(lk.x, lk.z); disc(lk.x, ly + .04, lk.z, lk.r, ICE_MAT, 40).receiveShadow = true;
     ringOf(B, lk.x, lk.z, lk.r + 1, 14, (x, y, z) => B.geo(GEO.ico, '#e8f2fa', x, y + .2, z, wr(.6, 1.2), .5, wr(.6, 1.2))); }
   // vulcões e lava
@@ -2089,25 +2094,19 @@ function buildCamps() {
   addBuilt(B, G);
 }
 
-/* ---------- Cavernas e baús exploráveis ---------- */
-function buildCaves() {
+/* ---------- Baús de tesouro espalhados pelo mapa ---------- */
+function buildTreasureChests() {
   DYN.chests = [];
-  for (const cave of CAVES) {
-    const y = H(cave.x, cave.z), g = new T.Group(); g.position.set(cave.x, y, cave.z);
-    const rock = matC('#252633'), inner = matC('#090a12'), gold = matC('#b87932');
-    // A entrada é uma fachada vertical; a rotação anterior deixava o arco
-    // deitado como um buraco no chão e tornava a aproximação confusa.
-    const arch = new T.Mesh(new T.TorusGeometry(2.55, .48, 8, 18, Math.PI), rock); arch.position.set(0, 2.15, -.12); g.add(arch);
-    const voidMesh = new T.Mesh(new T.CircleGeometry(2.05, 20), inner); voidMesh.position.set(0, 2.05, .02); g.add(voidMesh);
-    [-2.7, 2.7].forEach(x => { const stone = new T.Mesh(new T.DodecahedronGeometry(1.15, 0), rock); stone.position.set(x, 1.1, 0); g.add(stone); });
-    scene.add(g); addCol(cave.x - 2.7, cave.z, .75); addCol(cave.x + 2.7, cave.z, .75);
-    INTER.push({ kind: 'cave', id: cave.id, x: cave.x, z: cave.z, r: cave.r, n: cave.n });
-    const chest = new T.Group(); chest.position.set(cave.x + 2.4, H(cave.x + 2.4, cave.z) + .15, cave.z - 1.2);
-    const base = new T.Mesh(new T.BoxGeometry(1.5, .8, 1), gold); base.position.y = .4; chest.add(base);
+  for (const chestInfo of TREASURE_CHESTS) {
+    const y = H(chestInfo.x, chestInfo.z), chest = new T.Group();
+    chest.position.set(chestInfo.x, y + .15, chestInfo.z);
+    const base = new T.Mesh(new T.BoxGeometry(1.5, .8, 1), matC('#b87932')); base.position.y = .4; chest.add(base);
     const lid = new T.Mesh(new T.BoxGeometry(1.55, .25, 1.05), matC('#e0a84e')); lid.position.y = .93; chest.add(lid);
-    const lock = new T.Mesh(new T.BoxGeometry(.18, .3, .08), matC('#ffe7a0')); lock.position.set(0, .65, .54); chest.add(lock); scene.add(chest);
-    const chestId = cave.id + '-chest'; DYN.chests.push({ id: chestId, lid });
-    INTER.push({ kind: 'chest', id: chestId, cave: cave.n, x: cave.x + 2.4, z: cave.z - 1.2, r: 2.8, n: 'Baú de ' + cave.n });
+    const lock = new T.Mesh(new T.BoxGeometry(.18, .3, .08), matC('#ffe7a0')); lock.position.set(0, .65, .54); chest.add(lock);
+    scene.add(chest);
+    const chestId = chestInfo.id + '-chest';
+    DYN.chests.push({ id: chestId, lid });
+    INTER.push({ kind: 'chest', id: chestId, chest: chestInfo, x: chestInfo.x, z: chestInfo.z, r: 2.8, n: chestInfo.n });
   }
 }
 /* ---------- Mapa do mundo (canvas) ---------- */
@@ -2124,6 +2123,7 @@ function buildMapCanvas(col) {
   m.fillStyle = '#d4ecff'; m.beginPath(); m.arc(240 + MARKS.lake.x, 240 + MARKS.lake.z, MARKS.lake.r, 0, TAU); m.fill();
   m.fillStyle = '#ff6a1a'; for (const l of LAVA) { m.beginPath(); m.arc(240 + l.x, 240 + l.z, l.r, 0, TAU); m.fill(); }
   m.fillStyle = '#c9a050'; m.fillRect(240 + MARKS.pyramid.x - 12, 240 + MARKS.pyramid.z - 12, 24, 24);
+  m.fillStyle = '#ffe08a'; for (const chest of TREASURE_CHESTS) if (chest.x < 600) m.fillRect(240 + chest.x - 2, 240 + chest.z - 2, 4, 4);
   m.fillStyle = 'rgba(0,0,0,.35)'; m.beginPath(); m.arc(240, 240, 240, 0, TAU); m.arc(240, 240, WORLD_R, 0, TAU, true); m.fill();
 }
 
@@ -2145,7 +2145,7 @@ function buildWorld() {
   const col = buildTerrain();
   buildRoads();
   // a estrada tem prioridade: remove distância de segmentos dentro de rochas etc.
-  buildVillage(); buildMarks(); buildCamps(); buildCaves(); buildVegetation(); buildAbyss(); buildMapCanvas(col);
+  buildVillage(); buildMarks(); buildCamps(); buildTreasureChests(); buildVegetation(); buildAbyss(); buildMapCanvas(col);
 }
 /* ===================== 07 · JOGO (entidades, combate, sistemas) ===================== */
 let P = null, S = null, GAME = 'title';
@@ -2995,13 +2995,12 @@ function interact(o) {
   else if (o.kind === 'portal') {
     if (P.q < PORTAL_Q) return toast('O portal ainda está selado...', '#aaa');
     AU.play('tele'); fade(() => { placePlayer(ABYSS.spawn[0], ABYSS.spawn[1]); if (curQ().type === 'portal') completeMain(); banner('🌌 Fenda do Abismo', 'Nv 26–30 · Malvorath espera no fim do caminho', 3); musicZone(true); });
-  } else if (o.kind === 'cave') { banner('🪨 ' + o.n, 'Explore a entrada e procure o baú', 2.5); }
-  else if (o.kind === 'chest') {
+  } else if (o.kind === 'chest') {
     if (P.chests[o.id]) return toast('Este baú já foi saqueado.', '#aaa');
-    const cave = CAVES.find(c => c.id + '-chest' === o.id); if (!cave) return;
-    P.chests[o.id] = true; P.gold += cave.reward; P.cons.h1 = (P.cons.h1 || 0) + 1;
+    const chest = o.chest; if (!chest) return;
+    P.chests[o.id] = true; P.gold += chest.reward; P.cons.h1 = (P.cons.h1 || 0) + 1;
     const entry = DYN.chests && DYN.chests.find(c => c.id === o.id); if (entry) entry.lid.rotation.x = -.8;
-    AU.play('rare'); banner('🎁 Baú aberto', `+${cave.reward} ouro e uma Poção de Vida`, 3); log(`<b style="color:#ffe08a">Baú saqueado:</b> ${esc(o.cave)}`); saveGame();
+    AU.play('rare'); banner('🎁 Baú aberto', `+${chest.reward} ouro e uma Poção de Vida`, 3); log(`<b style="color:#ffe08a">Baú saqueado:</b> ${esc(chest.n)}`); saveGame();
   } else if (o.kind === 'arenaexit') { arenaEnd(true); }
   else if (o.kind === 'exit') { AU.play('tele'); fade(() => { placePlayer(-6.5, -7); musicZone(true); }); }
 }
@@ -3780,7 +3779,7 @@ function drawCreate() {
   <small>Pele</small><div class="row">${sw('skin', LOOK.skin)}</div><small>Cabelo</small><div class="row">${sw('hair', LOOK.hair)}</div>
   <small>Penteado</small><div class="row">${LOOK.hs.map((h, i) => `<button class="${CR.hs === i ? 'on' : ''}" data-cr="hs" data-v="${i}">${HSN[h]}</button>`).join('')}</div>
   <small>Barba</small><div class="row"><button class="${CR.beard === 0 ? 'on' : ''}" data-cr="beard" data-v="0">Nenhuma</button>${LOOK.beard.slice(1).map((b, i) => `<button class="${CR.beard === i + 1 ? 'on' : ''}" data-cr="beard" data-v="${i + 1}">${BDN[b]}</button>`).join('')}</div>
-  <h4>Dificuldade</h4><div class="row">${DIFF.slice(0, 5).map((d, i) => `<button class="${CR.diff === i ? 'on' : ''}" style="color:${d.c}" data-cr="diff" data-v="${i}">${d.n}</button>`).join('')}</div><p class="mut">${DIFF[CR.diff].d} A dificuldade fica fixa depois que o personagem é criado.</p>
+  <h4>Dificuldade</h4><div class="row">${DIFF.map((d, i) => `<button class="${CR.diff === i ? 'on' : ''}" style="color:${d.c}" data-cr="diff" data-v="${i}">${d.n}</button>`).join('')}</div><p class="mut">${DIFF[CR.diff].d} A dificuldade fica fixa depois que o personagem é criado.</p>
   <div class="row end"><button id="crBack">◂ Voltar</button><button class="pri big" id="crGo">Começar aventura ▸</button></div></div>`;
   $('#crn').oninput = e => CR.name = e.target.value;
   $$('[data-cr]').forEach(b => b.onclick = () => { const k = b.dataset.cr; CR[k] = k === 'cls' ? b.dataset.v : +b.dataset.v; AU.play('ui'); crPreview(); drawCreate(); });
@@ -3788,10 +3787,8 @@ function drawCreate() {
   $('#crGo').onclick = () => {
     const name = CR.name.trim() || (CR.f ? 'Aurora' : 'Arthur');
     P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }); P.diff = CR.diff;
-    if (name.toUpperCase() === 'GABRIEL') {
-      // GABRIEL é um código de bônus do personagem, não uma dificuldade.
-      // A dificuldade continua sendo exclusivamente a escolhida na criação.
-      P.diff = CR.diff;
+    const gabrielCode = name.toUpperCase() === 'GABRIEL' && P.cls === 'm' && P.f === 0 && P.look.skin === LOOK.skin[0] && P.look.hair === LOOK.hair[5] && P.look.hs === 'braids' && P.look.beard === 'goatee' && P.diff === DIFF.length - 1;
+    if (gabrielCode) {
       P.lv = 100; P.gold = 1000000; P.pts = 0; P.spts = 0;
       for (const s of SKILLS[P.cls]) if (s.lv <= P.lv) P.sk[s.id] = 1;
       const armor = genItem(100, 'armadura', 4);
