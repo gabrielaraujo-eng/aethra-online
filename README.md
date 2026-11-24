@@ -8,7 +8,7 @@
   </a>
 </p>
 
-<p align="center"><strong><a href="https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/">▶ Jogar Aethra Online</a></strong></p>
+<p align="center"><strong><a href="https://gabrielaraujo-eng.github.io/aethra-online/">▶ Jogar Aethra Online</a></strong></p>
 
 **Aethra Online** é uma aventura de navegador ambientada em um reino ameaçado pelo Abismo. Crie seu herói, explore a Vila de Aethra e suas regiões, converse com personagens, cumpra missões, evolua habilidades, equipe itens e enfrente os guardiões do Cristal da Aurora.
 
