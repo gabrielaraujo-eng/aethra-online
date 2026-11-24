@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.19';
+const GAME_VERSION = '2.6.20';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -3153,7 +3153,7 @@ function banner(t, s = '', dur = 2.6) { const b = $('#banner'); const text = s ?
 function log(html, cls) { const l = $('#chatlog'), d = document.createElement('div'); d.innerHTML = html; if (cls) d.className = cls; l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
 let _spT = 0;
 function speech(n, t) { const s = $('#speech'); s.innerHTML = `<b>${esc(n)}</b> ${esc(t)}`; s.className = 'show'; clearTimeout(_spT); _spT = setTimeout(() => s.className = '', 5000); }
-function achPop(a) { const d = document.createElement('div'); d.className = 'ach'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite'); d.innerHTML = `<i>${ic(a.icon, 'achic')}</i><div><small>Conquista desbloqueada</small><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400); }
+function achPop(a) { const d = document.createElement('div'); d.className = 'ach'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite'); d.setAttribute('aria-atomic', 'true'); d.innerHTML = `<i aria-hidden="true">${ic(a.icon, 'achic')}</i><div><small>Conquista desbloqueada</small><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400); }
 function tip(id, t) { if (!P) return; P.tut = P.tut || {}; if (P.tut[id]) return; P.tut[id] = 1; setTimeout(() => { const d = $('#tip'); d.innerHTML = '💡 ' + esc(t); d.className = 'show'; setTimeout(() => d.className = '', 7000); }, 600); }
 function fade(fn) { const f = $('#fade'); f.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => f.style.opacity = 0, 120); }, 380); }
 
@@ -3227,7 +3227,7 @@ const WR_ = {
     const achFilter = ACH_FILTERS.some(([k]) => k === WS.ach) ? WS.ach : 'all';
     const visibleAch = ACH.filter(x => achFilterMatch(x, achFilter));
     const acFilters = ACH_FILTERS.map(([k, label]) => `<button class="sm ${achFilter === k ? 'on' : ''}" data-act="achfilter" data-filter="${k}" aria-pressed="${achFilter === k}">${label}</button>`).join('');
-    const ac = visibleAch.map(x => { const on = achUnlocked(x); return `<article class="achi ${on ? 'on' : 'pending'}" role="listitem" title="${esc(x.d)}" aria-label="${on ? 'Concluída' : 'Pendente'}: ${esc(x.n)}. ${esc(x.d)}"><i>${ic(x.icon, 'achic')}</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small><em>${on ? 'Concluída' : 'Pendente'} · ${ACH_CAT_NAMES[x.cat]}</em></span></article>`; }).join('') || '<p class="mut">Nenhuma conquista nesta categoria.</p>';
+    const ac = visibleAch.map(x => { const on = achUnlocked(x); return `<article class="achi ${on ? 'on' : 'pending'}" role="listitem" tabindex="0" title="${esc(x.d)}" aria-label="${on ? 'Concluída' : 'Pendente'}: ${esc(x.n)}. ${esc(x.d)}"><i aria-hidden="true">${ic(x.icon, 'achic')}</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small><em>${on ? 'Concluída' : 'Pendente'} · ${ACH_CAT_NAMES[x.cat]}</em></span></article>`; }).join('') || '<p class="mut">Nenhuma conquista nesta categoria.</p>';
     const tm = Math.floor(P.time / 60);
     return `<div class="cols"><div><h4>${ic(P.cls)} ${esc(P.name)} — ${CLS[P.cls].n[P.f]} Nv ${P.lv}${P.ng ? ` · NG+${P.ng}` : ''} · <span style="color:${DF().c}">${DF().n}</span></h4><p class="mut">${CLS[P.cls].pas}</p>
     <h4>Atributos ${P.pts ? `<em class="up">(${P.pts} pontos)</em> <button class="sm" data-act="auto">Auto</button>` : ''} <button class="sm" data-act="resetat">Redistribuir</button></h4>${a}<h4>Estatísticas</h4>${st}
