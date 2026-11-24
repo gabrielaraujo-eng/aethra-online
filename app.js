@@ -126,7 +126,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.30';
+const GAME_VERSION = '2.6.31';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -259,7 +259,7 @@ const mHP = L => Math.round(24 + 38 * L + .6 * L * L);
 const mATK = L => 4 + .95 * L + .09 * L * L;
 const mXP = L => Math.round(15 + 8 * Math.pow(L, 1.45));
 const needXP = L => Math.round(40 * Math.pow(L, 1.8) + 60);
-const MAXLV = 99;
+const MAXLV = 1000;
 
 /* ===================== MONSTROS ===================== */
 // m = modelo, c/d = cores, a = olhos, hp/at = multiplicadores, band = faixa do anel onde nasce
@@ -2390,7 +2390,7 @@ function killMon(m, o = {}) {
   if (P.gold >= 5000) ach('rich');
 }
 function gainXP(n) {
-  if (P.lv >= MAXLV) return;
+  if (P.lv >= MAXLV) { P.xp = 0; return; }
   P.xp += n; dmgText(PL.x, PL.y + 3, PL.z, '+' + fmt(n) + ' XP', '#c9a8ff');
   while (P.xp >= needXP(P.lv) && P.lv < MAXLV) {
     P.xp -= needXP(P.lv); P.lv++; P.pts += 3; P.spts++;
@@ -2402,6 +2402,7 @@ function gainXP(n) {
     if (P.lv >= 30) ach('lv30');
     tip('lvl', 'Você tem pontos para distribuir! Abra o Personagem (C) e as Habilidades (K).');
   }
+  if (P.lv >= MAXLV) P.xp = 0;
 }
 /* ---------- Loot no chão ---------- */
 const COIN_GEO = new T.CylinderGeometry(.22, .22, .06, 10), BAG_GEO = new T.BoxGeometry(.5, .5, .5);
@@ -3377,7 +3378,8 @@ function updateHUD() {
   $('#pn').innerHTML = `${esc(P.name)} · Nv ${P.lv} <em class="dif" style="color:${DF().c}">${DF().n}</em>`;
   setBarEl($('#php'), P.hp, S.hp, fmt(P.hp) + ' / ' + fmt(S.hp) + (PL.shield > 0 ? ` (+${fmt(PL.shield)}🛡)` : ''));
   setBarEl($('#pmp'), P.mp, S.mp);
-  setBarEl($('#xpb'), P.xp, needXP(P.lv), `Nível ${P.lv} — ${fmt(P.xp)} / ${fmt(needXP(P.lv))} XP (${Math.floor(P.xp / needXP(P.lv) * 100)}%)`);
+  const atMaxLevel = P.lv >= MAXLV, xpForLevel = needXP(P.lv);
+  setBarEl($('#xpb'), atMaxLevel ? 1 : P.xp, atMaxLevel ? 1 : xpForLevel, atMaxLevel ? `Nível ${P.lv} — nível máximo` : `Nível ${P.lv} — ${fmt(P.xp)} / ${fmt(xpForLevel)} XP (${Math.floor(P.xp / xpForLevel * 100)}%)`);
   const bf = []; const B = PL.buffs;
   if (B.grito > 0) bf.push(['grito', B.grito]); if (B.instinto > 0) bf.push(['instinto', B.instinto]); if (B.salto > 0) bf.push(['salto', B.salto]); if (B.elixir > 0) bf.push(['elixir', B.elixir]); if (PL.shield > 0) bf.push(['escudo', PL.shieldT]);
   if (PL.slowT > 0) bf.push(['slow', PL.slowT, 1]); if (PL.burnT > 0) bf.push(['flame', PL.burnT, 1]); if (PL.curseT > 0) bf.push(['skull', PL.curseT, 1]); if (PL.rootT > 0) bf.push(['root', PL.rootT, 1]);
@@ -3555,7 +3557,7 @@ const BDN = { short: 'Curta', full: 'Cheia', goatee: 'Cavanhaque' };
 /* ---------- Exportar / importar personagem (para jogar em outro aparelho) ---------- */
 const SAVE_SCHEMA_VERSION = 2;
 const SAVE_BACKUP_SUFFIX = '_backup';
-const SAVE_LIMITS = { maxLevel: 100, maxGold: 1000000000, maxCoordinate: 2000, maxItems: INV_MAX };
+const SAVE_LIMITS = { maxLevel: MAXLV, maxAttribute: (MAXLV - 1) * 3, maxSkillPoints: MAXLV - 1, maxGold: 1000000000, maxCoordinate: 2000, maxItems: INV_MAX };
 const isRecord = v => v && typeof v === 'object' && !Array.isArray(v);
 const finiteNumber = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 const integer = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
@@ -3567,7 +3569,8 @@ function validItem(it) {
 function validSave(v) {
   if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || (!('chests' in v) || !isRecord(v.chests)) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || typeof v.diffLocked !== 'boolean' || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || !Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
   if (('beardColor' in v.look) && !LOOK.hair.includes(v.look.beardColor)) return false;
-  if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
+  if (!integer(v.pts ?? 0, 0, SAVE_LIMITS.maxAttribute) || !integer(v.spts ?? 0, 0, SAVE_LIMITS.maxSkillPoints)) return false;
+  if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, SAVE_LIMITS.maxAttribute))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
   if (!Object.entries(v.mats).every(([k, n]) => typeof k === 'string' && integer(n, 0, 999999))) return false;
@@ -3584,6 +3587,8 @@ function migrateSave(v) {
   // Os baús persistentes foram adicionados depois da 2.6.3.
   if (!isRecord(migrated.chests)) migrated.chests = {};
   if (!Number.isSafeInteger(migrated.lastSaveAt)) migrated.lastSaveAt = 0;
+  if (!Number.isSafeInteger(migrated.pts)) migrated.pts = 0;
+  if (!Number.isSafeInteger(migrated.spts)) migrated.spts = 0;
   // A dificuldade escolhida na criação fica permanente para evitar trocar
   // a progressão do personagem depois de começar a aventura.
   migrated.diffLocked = true;
@@ -3793,7 +3798,7 @@ function drawCreate() {
     P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard], beardColor: LOOK.hair[CR.beardColor ?? CR.hair] }); P.diff = CR.diff;
     const gabrielCode = name.toUpperCase() === 'GABRIEL' && P.cls === 'm' && P.f === 0 && P.look.skin === LOOK.skin[0] && P.look.hair === LOOK.hair[5] && P.look.hs === 'braids' && P.look.beard === 'goatee' && P.diff === DIFF.length - 1;
     if (gabrielCode) {
-      P.lv = 100; P.gold = 1000000; P.pts = 0; P.spts = 0;
+      P.lv = MAXLV; P.gold = 1000000; P.pts = (P.lv - 1) * 3; P.spts = P.lv - 1;
       for (const s of SKILLS[P.cls]) if (s.lv <= P.lv) P.sk[s.id] = 1;
       const armor = genItem(100, 'armadura', 4);
       armor.customName = 'Armadura do Criador';
