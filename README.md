@@ -18,7 +18,7 @@
 - **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
 - **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
 
-A versão integrada ao Arcade é identificada como **RPG 2.6.25** e aparece no catálogo como **Aethra Online**.
+A versão integrada ao Arcade é identificada como **RPG 2.6.26** e aparece no catálogo como **Aethra Online**.
 
 ## O que foi melhorado nesta separação
 
