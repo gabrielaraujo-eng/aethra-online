@@ -18,7 +18,7 @@
 - **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
 - **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
 
-A versão integrada ao Arcade é identificada como **RPG 2.6.13** e aparece no catálogo como **Aethra Online**.
+A versão integrada ao Arcade é identificada como **RPG 2.6.14** e aparece no catálogo como **Aethra Online**.
 
 ## O que foi melhorado nesta separação
 
@@ -88,7 +88,7 @@ O jogo é uma experiência client-side. Não há backend próprio neste reposit�
 
 Os personagens, configurações e progresso ficam no `localStorage` versionado do navegador. A integração com o Arcade é opcional e serve apenas para sincronização; se o navegador bloquear o armazenamento, o jogo avisa para que você exporte o personagem. Use **Exportar personagem** dentro do jogo para gerar um código de backup e **Importar personagem** para restaurá-lo em outro navegador. Limpar os dados do site pode apagar os slots locais.
 
-Quando o RPG é aberto pelo Arcade, o jogo envia apenas o resultado de pontuação previsto pela integração (`arcade:result`) e o snapshot de salvamento (`arcade:save`) para a janela pai. O jogo só envia mensagens quando está incorporado pelo Arcade autorizado, usando uma origem explícita e validação de origem/remetente nas mensagens recebidas.
+Quando o RPG é aberto pelo Arcade, o jogo envia apenas o resultado de pontuação previsto pela integração (`arcade:result`) e o snapshot de salvamento (`arcade:save`) para a janela pai. O jogo só envia mensagens quando está incorporado pelo Arcade autorizado, usando uma origem explícita e validação de origem, remetente, tipo e payload nas mensagens recebidas.
 
 ## Roadmap
 
