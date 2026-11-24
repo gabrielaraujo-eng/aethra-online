@@ -126,7 +126,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.31';
+const GAME_VERSION = '2.6.32';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -2209,27 +2209,49 @@ function equip(it) {
 function unequip(slot) { if (!P.eq[slot]) return; if (P.inv.length >= INV_MAX) return toast('🎒 Mochila cheia!'); P.inv.push(P.eq[slot]); delete P.eq[slot]; buildPlayer(); calc(); refreshWin(); }
 const isItemEquipped = it => Object.values(P.eq).some(eq => eq === it || (eq && eq.u === it.u));
 const isItemProtected = it => !!(it.fav || it.favorite || it.protected || it.locked || it.sellable === false);
-const isSellEligible = it => P.inv.includes(it) && it.r === 0 && !isItemEquipped(it) && !isItemProtected(it);
+function isInferiorToEquipped(it) {
+  const equipped = P.eq[it.s];
+  if (!equipped || equipped === it || equipped.u === it.u) return false;
+  const candidateStats = itemStats(it), equippedStats = itemStats(equipped);
+  const keys = new Set([...Object.keys(candidateStats), ...Object.keys(equippedStats)]);
+  let strictlyLower = false;
+  for (const k of keys) {
+    const candidate = candidateStats[k] || 0, current = equippedStats[k] || 0;
+    if (candidate > current + 1e-9) return false;
+    if (candidate < current - 1e-9) strictlyLower = true;
+  }
+  return strictlyLower;
+}
+const isSellEligible = it => !!it && P.inv.includes(it) && !isItemEquipped(it) && !isItemProtected(it) && (it.r === 0 || isInferiorToEquipped(it));
+function sellBlockReason(it) {
+  if (isItemProtected(it)) return 'Item favorito ou protegido não pode ser vendido.';
+  if (isItemEquipped(it)) return 'Itens equipados não podem ser vendidos.';
+  if (!P.inv.includes(it)) return 'Este item não está na bolsa.';
+  if (it.r > 0 && !P.eq[it.s]) return 'Equipe um item no mesmo espaço para comparar este raro.';
+  if (it.r > 0) return 'Raros só podem ser vendidos quando forem estritamente piores que o equipado.';
+  return 'Este item não está disponível para venda.';
+}
 function sellItem(it) {
-  if (!isSellEligible(it)) { toast('Este item é raro, protegido ou não pode ser vendido', '#ffb040'); return false; }
+  if (!isSellEligible(it)) { toast(sellBlockReason(it), '#ffb040'); return false; }
   const i = P.inv.indexOf(it); if (i < 0) return false;
   P.inv.splice(i, 1); const v = Math.round(itemValue(it) / 4); P.gold += v; AU.play('coin'); log(`Vendeu ${esc(itemName(it))} por ${v}💰`); refreshWin(); return true;
 }
 function eligibleSaleSummary() {
   const items = P.inv.filter(isSellEligible);
-  return { items, gold: items.reduce((n, it) => n + Math.round(itemValue(it) / 4), 0) };
+  const common = items.filter(it => it.r === 0).length;
+  return { items, common, inferiorRare: items.length - common, gold: items.reduce((n, it) => n + Math.round(itemValue(it) / 4), 0) };
 }
 function confirmSellEligible() {
-  const { items, gold } = eligibleSaleSummary();
-  if (!items.length) return toast('Nenhum item comum elegível para venda', '#ffb040');
+  const { items, common, inferiorRare, gold } = eligibleSaleSummary();
+  if (!items.length) return toast('Nenhum item elegível para venda', '#ffb040');
   const excluded = P.inv.length - items.length;
-  const d = saveBox('Vender itens elegíveis', `<p>Serão vendidos <b>${items.length} item(ns) comum(ns)</b> por <b>${fmt(gold)} ouro</b>.</p><p class="mut">${excluded} item(ns) permanecerão na bolsa: raros, equipados, favoritos ou protegidos nunca entram nesta operação.</p><div class="row"><button class="pri" id="confirmSellEligible">Confirmar venda</button><button id="cancelSellEligible">Cancelar</button></div>`);
+  const d = saveBox('Confirmar venda em massa', `<p>Serão vendidos <b>${items.length} item(ns)</b> (${common} comum(ns) e ${inferiorRare} raro(s) inferiores ao equipado) por <b>${fmt(gold)} ouro</b>.</p><p class="mut">${excluded} item(ns) ficarão na bolsa: equipados, favoritos/protegidos e raros que não sejam estritamente inferiores ao equipado (upgrades, empates, diferenças de atributos ou sem item comparável).</p><div class="row"><button class="pri" id="confirmSellEligible">Confirmar venda</button><button id="cancelSellEligible">Cancelar</button></div>`);
   d.querySelector('#cancelSellEligible').onclick = closeSaveBox;
   d.querySelector('#confirmSellEligible').onclick = () => {
     const sale = eligibleSaleSummary();
     if (!sale.items.length) return closeSaveBox();
     P.inv = P.inv.filter(it => !sale.items.includes(it)); P.gold += sale.gold;
-    AU.play('coin'); log(`Vendeu ${sale.items.length} itens comuns por ${sale.gold}💰`); saveGame(); closeSaveBox(); WS.sel = null; toast(`Venda concluída: ${sale.items.length} item(ns) · +${fmt(sale.gold)} ouro`, '#5fe08a'); refreshWin();
+    AU.play('coin'); log(`Vendeu ${sale.items.length} itens elegíveis por ${sale.gold}💰`); saveGame(); closeSaveBox(); WS.sel = null; toast(`Venda concluída: ${sale.items.length} item(ns) · +${fmt(sale.gold)} ouro`, '#5fe08a'); refreshWin();
   };
 }
 
@@ -3234,12 +3256,12 @@ const WR_ = {
     let eq = SLOTS.map(s => `<div class="eqr" data-act="sel" data-u="${P.eq[s] ? P.eq[s].u : ''}" role="${P.eq[s] ? 'button' : 'group'}" tabindex="${P.eq[s] ? '0' : '-1'}" aria-label="${P.eq[s] ? `Selecionar ${esc(itemName(P.eq[s]))} equipado` : `Slot ${SLOT_N[s]} vazio`}"><small>${SLOT_N[s]}</small>${slotBox(P.eq[s])}<span>${P.eq[s] ? `<b style="color:${RAR[P.eq[s].r].c}">${esc(itemName(P.eq[s]))}</b>` : '<i class="mut">vazio</i>'}</span></div>`).join('');
     let grid = ''; for (let i = 0; i < INV_MAX; i++) { const it = P.inv[i]; grid += it ? `<div class="cell ${WS.sel == it.u ? 'on' : ''}" data-act="sel" data-u="${it.u}" role="group" aria-label="Item: ${esc(itemName(it))}">${slotBox(it)}<button class="cell-equip" data-act="equip" data-u="${it.u}" aria-label="Equipar ${esc(itemName(it))}">${ic(it.s === 'arma' ? 'w' : 'star')}</button></div>` : '<div class="cell" aria-hidden="true"></div>'; }
     const sel = WS.sel && findItem(WS.sel);
-    const detAction = sel && P.eq[sel.s] === sel ? `<button data-act="uneq" data-s="${sel.s}">Desequipar</button>` : sel ? `<button class="pri" data-act="equip" data-u="${sel.u}">Equipar agora</button>${isSellEligible(sel) ? `<button data-act="sell" data-u="${sel.u}">Vender (${Math.round(itemValue(sel) / 4)}💰)</button>` : '<small class="mut">Venda bloqueada para item raro/protegido.</small>'}` : '';
+    const detAction = sel && P.eq[sel.s] === sel ? `<button data-act="uneq" data-s="${sel.s}">Desequipar</button>` : sel ? `<button class="pri" data-act="equip" data-u="${sel.u}">Equipar agora</button>${isSellEligible(sel) ? `<button data-act="sell" data-u="${sel.u}">Vender (${Math.round(itemValue(sel) / 4)}💰)</button>` : `<small class="mut">${esc(sellBlockReason(sel))}</small>`}` : '';
     const det = sel ? itemHTML(sel) + `<div class="row">${detAction}</div>` : '<p class="mut">Selecione um item para ver detalhes e comparação.</p>';
     const cons = Object.keys(CONS).filter(k => P.cons[k] > 0).map(k => `<div class="cons" title="${esc(CONS[k].d || '')}"><span>${ic(CONS_IC[k])} ${CONS[k].n} <b>×${P.cons[k]}</b></span>${k[0] === 'h' || k[0] === 'm' || k === 'scroll' || k === 'elixir' ? `<button data-act="usec" data-k="${k}">Usar</button>` : ''}</div>`).join('') || '<p class="mut">Nenhum.</p>';
     const sale = eligibleSaleSummary();
     return `<div class="cols"><div><h4>Equipado</h4>${eq}<div class="sum">⚔️ ATK <b>${S.atk}</b> · 🛡️ DEF <b>${S.def}</b> · ❤️ <b>${S.hp}</b> · 💧 <b>${S.mp}</b></div><h4>Consumíveis</h4>${cons}</div>
-    <div><h4>Mochila (${P.inv.length}/${INV_MAX}) <button class="sm" data-act="sellc" ${sale.items.length ? '' : 'disabled'}>Vender elegíveis (${sale.items.length})</button></h4><div class="grid">${grid}</div><div class="det">${det}</div></div></div>`;
+    <div><h4>Mochila (${P.inv.length}/${INV_MAX})</h4><div class="sellbar"><small>Vende itens comuns e raros estritamente inferiores ao equipado. Raros não inferiores, protegidos e equipados ficam.</small><button class="pri" data-act="sellc" aria-label="Vender todos os itens elegíveis (${sale.items.length})" ${sale.items.length ? '' : 'disabled'}>Vender tudo (${sale.items.length})</button></div><div class="grid">${grid}</div><div class="det">${det}</div></div></div>`;
   },
   char() {
     const stp = WS.step || 1, stpN = stp === 'max' ? P.pts : Math.min(stp, P.pts);

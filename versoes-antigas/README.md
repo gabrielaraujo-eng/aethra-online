@@ -75,7 +75,7 @@ Versão preservada antes da correção principal do salvamento manual pelas Conf
 
 ## Versões posteriores
 
-As versões **2.6.23 a 2.6.27** foram publicadas na raiz do repositório, mas não tinham sido arquivadas nesta pasta. Os snapshots seguintes, **2.6.28 a 2.6.30**, estão incluídos abaixo.
+As versões **2.6.23 a 2.6.27** foram publicadas na raiz do repositório, mas não tinham sido arquivadas nesta pasta. Os snapshots seguintes, **2.6.28 a 2.6.31**, estão incluídos abaixo.
 
 ### Aethra Online 2.6.28
 Snapshot completo da versão que:
@@ -93,6 +93,9 @@ Snapshot completo da versão publicada após a correção do validador `lastSave
 
 ### Aethra Online 2.6.30
 Snapshot da versão que adiciona a escolha independente da cor da barba e migra os saves antigos sem alterar a aparência existente. Também preserva o código Gabriel e a compatibilidade de salvamento.
+
+### Aethra Online 2.6.31
+Snapshot completo da versão que eleva o nível máximo para 1000 e disponibiliza ao personagem Gabriel os pontos de atributo e habilidade correspondentes à progressão.
 
 ## Observação
 
