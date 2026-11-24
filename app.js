@@ -126,7 +126,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.26';
+const GAME_VERSION = '2.6.27';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -2902,7 +2902,10 @@ function refine(it) {
     if (Object.values(P.eq).includes(it)) { buildPlayer(); calc(); }
     refreshWin();
   };
-  if (!CFG.refineWheel || reducedMotion()) return finish();
+  // A preferência de movimento reduzido não deve esconder a roleta: o jogador
+  // ainda precisa ver o resultado do refino. A configuração refineWheel é a
+  // única opção que desativa conscientemente essa interface.
+  if (!CFG.refineWheel) return finish();
   spinWheel(ch, ok, it, finish);
 }
 /* ---------- Roleta da forja: verde = sucesso, azul = falha ---------- */
@@ -3777,7 +3780,7 @@ function drawCreate() {
   <small>Pele</small><div class="row">${sw('skin', LOOK.skin)}</div><small>Cabelo</small><div class="row">${sw('hair', LOOK.hair)}</div>
   <small>Penteado</small><div class="row">${LOOK.hs.map((h, i) => `<button class="${CR.hs === i ? 'on' : ''}" data-cr="hs" data-v="${i}">${HSN[h]}</button>`).join('')}</div>
   <small>Barba</small><div class="row"><button class="${CR.beard === 0 ? 'on' : ''}" data-cr="beard" data-v="0">Nenhuma</button>${LOOK.beard.slice(1).map((b, i) => `<button class="${CR.beard === i + 1 ? 'on' : ''}" data-cr="beard" data-v="${i + 1}">${BDN[b]}</button>`).join('')}</div>
-  <h4>Dificuldade</h4><div class="row">${DIFF.map((d, i) => `<button class="${CR.diff === i ? 'on' : ''}" style="color:${d.c}" data-cr="diff" data-v="${i}">${d.n}</button>`).join('')}</div><p class="mut">${DIFF[CR.diff].d} Dá para trocar depois no menu.</p>
+  <h4>Dificuldade</h4><div class="row">${DIFF.slice(0, 5).map((d, i) => `<button class="${CR.diff === i ? 'on' : ''}" style="color:${d.c}" data-cr="diff" data-v="${i}">${d.n}</button>`).join('')}</div><p class="mut">${DIFF[CR.diff].d} A dificuldade fica fixa depois que o personagem é criado.</p>
   <div class="row end"><button id="crBack">◂ Voltar</button><button class="pri big" id="crGo">Começar aventura ▸</button></div></div>`;
   $('#crn').oninput = e => CR.name = e.target.value;
   $$('[data-cr]').forEach(b => b.onclick = () => { const k = b.dataset.cr; CR[k] = k === 'cls' ? b.dataset.v : +b.dataset.v; AU.play('ui'); crPreview(); drawCreate(); });
@@ -3786,6 +3789,9 @@ function drawCreate() {
     const name = CR.name.trim() || (CR.f ? 'Aurora' : 'Arthur');
     P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }); P.diff = CR.diff;
     if (name.toUpperCase() === 'GABRIEL') {
+      // GABRIEL é um código de bônus do personagem, não uma dificuldade.
+      // A dificuldade continua sendo exclusivamente a escolhida na criação.
+      P.diff = CR.diff;
       P.lv = 100; P.gold = 1000000; P.pts = 0; P.spts = 0;
       for (const s of SKILLS[P.cls]) if (s.lv <= P.lv) P.sk[s.id] = 1;
       const armor = genItem(100, 'armadura', 4);
