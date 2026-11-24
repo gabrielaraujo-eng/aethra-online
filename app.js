@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.23';
+const GAME_VERSION = '2.6.24';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -1259,16 +1259,16 @@ function makeLabel(text, color = '#ffffff', size = 30, scale = .5) {
   s.scale.set(scale * w / h, scale, 1); s.center.set(.5, 0); s.renderOrder = 30;
   return s;
 }
-const BAR_GEO = new T.PlaneGeometry(1, .14);
+const BAR_GEO = new T.PlaneGeometry(1, .2);
 const BAR_M = {
-  bg: new T.MeshBasicMaterial({ color: 0x0a0a0a, depthTest: false, transparent: true, opacity: .8, fog: false }),
-  red: new T.MeshBasicMaterial({ color: 0xe63946, depthTest: false, fog: false }),
-  gold: new T.MeshBasicMaterial({ color: 0xffb020, depthTest: false, fog: false }),
-  purple: new T.MeshBasicMaterial({ color: 0xb36bff, depthTest: false, fog: false })
+  bg: new T.MeshBasicMaterial({ color: 0x09060d, depthTest: false, transparent: true, opacity: .96, fog: false }),
+  red: new T.MeshBasicMaterial({ color: 0xff3f5f, depthTest: false, fog: false }),
+  gold: new T.MeshBasicMaterial({ color: 0xffc247, depthTest: false, fog: false }),
+  purple: new T.MeshBasicMaterial({ color: 0xc080ff, depthTest: false, fog: false })
 };
 function makeBar(w, m = 'red') {
   const g = new T.Group(), bg = new T.Mesh(BAR_GEO, BAR_M.bg), fg = new T.Mesh(BAR_GEO, BAR_M[m]);
-  bg.scale.set(w + .08, 1.5, 1); fg.scale.x = w; fg.position.z = .002;
+  bg.scale.set(w + .12, 1.7, 1); fg.scale.x = w; fg.scale.y = 1.3; fg.position.z = .002;
   bg.renderOrder = 31; fg.renderOrder = 32; g.add(bg, fg); g.fg = fg; g.w = w;
   return g;
 }
@@ -2147,7 +2147,7 @@ function newChar(name, cls, f, look) {
   return {
     v: 2, name, cls, f, look, lv: 1, xp: 0, gold: 60, pts: 0, attr: { pod: 0, vit: 0, agi: 0, sab: 0 }, sk: { [SKILLS[cls][0].id]: 1 }, spts: 0,
     hp: 9999, mp: 9999, inv: [], eq: {}, cons: { h1: 5, m1: 3, scroll: 2 }, mats: {}, q: 0, qc: 0, side: {}, bnt: [], bOff: [], bdone: 0,
-    boss: {}, ways: [0], chests: {}, ach: {}, qv: 2, lore: {}, diff: 1, arenaBest: 0, kills: 0, elites: 0, deaths: 0, time: 0, lastSaveAt: 0, ng: 0, x: SPAWN[0], z: SPAWN[1], exp: '', uid: 1, shop: null, shopT: -1
+    boss: {}, ways: [0], chests: {}, ach: {}, qv: 2, lore: {}, diff: 1, diffLocked: true, arenaBest: 0, kills: 0, elites: 0, deaths: 0, time: 0, lastSaveAt: 0, ng: 0, x: SPAWN[0], z: SPAWN[1], exp: '', uid: 1, shop: null, shopT: -1
   };
 }
 
@@ -3279,7 +3279,7 @@ const WR_ = {
       `<h4>Ativos (${P.bnt.length}/3)</h4>` + (P.bnt.map(b => `<div class="qbox"><b>Caçar ${SP[b.sp].n}</b>${bar(b.c, b.n)}</div>`).join('') || '<p class="mut">Nenhum.</p>');
   },
   menu() { return `<div class="menu"><button class="pri" data-act="close">${ic('play')} Continuar</button><button data-act="win" data-w="about">${ic('star')} Identificação e estatísticas</button><button data-act="win" data-w="diff">${ic('skull')} Dificuldade: ${DF().n}</button>${ARENA.on ? `<button data-act="arenaquit">${ic('infinity')} Sair da Arena</button>` : `<button data-act="arena">${ic('infinity')} Arena Infinita (recorde ${P.arenaBest || 0})</button><button data-act="rush">👑 Desafio dos Chefes (recorde ${P.rushBest || 0}/${RUSH.length})</button>`}<button data-act="mini">🎲 Minijogos da Taverna</button><button data-act="cine">🎬 Rever abertura</button><button data-act="win" data-w="settings">${ic('gear')} Configurações</button><button data-act="win" data-w="help">${ic('atk')} Controles</button><button data-act="save">${ic('scrollb')} Salvar agora</button><button data-act="export">📤 Exportar personagem</button><button data-act="future">🚀 Futuras atualizações / Ideias</button><button data-act="credits">🏆 Créditos</button>${P.q >= FINAL_Q - 1 ? `<button data-act="ngp">${ic('star')} Novo Jogo+</button>` : ''}<button data-act="totitle">${ic('map')} Voltar ao título</button></div>`; },
-  diff() { return `<p class="mut">Você pode trocar a dificuldade a qualquer momento (fora de lutas contra chefes). Os monstros do mundo renascem com a nova força.</p>` + DIFF.map((d, i) => `<div class="cons" style="border-color:${P.diff === i ? d.c : ''}"><span><b style="color:${d.c}">${d.n}</b><small>${d.d}</small></span>${P.diff === i ? '<b class="gold">Atual</b>' : `<button data-act="setdiff" data-i="${i}">Escolher</button>`}</div>`).join('') + '<button data-act="win" data-w="menu">◂ Voltar</button>'; },
+  diff() { return `<p class="mut">A dificuldade escolhida na criação é permanente para este personagem. Os monstros mantêm essa força durante toda a aventura.</p>` + DIFF.map((d, i) => `<div class="cons" style="border-color:${P.diff === i ? d.c : ''}"><span><b style="color:${d.c}">${d.n}</b><small>${d.d}</small></span>${P.diff === i ? '<b class="gold">Fixa</b>' : ''}</div>`).join('') + '<button data-act="win" data-w="menu">◂ Voltar</button>'; },
   settings() {
     const sl = (k, n) => `<label class="cfg">${n}<input type="range" min="0" max="1" step=".05" value="${CFG[k]}" data-cfg="${k}"></label>`, ck = (k, n) => `<label class="cfg"><input type="checkbox" data-cfg="${k}" ${CFG[k] ? 'checked' : ''}> ${n}</label>`;
     return sl('music', '🎵 Música') + sl('sfx', '🔊 Efeitos') + ck('dmg', 'Mostrar números de dano') + ck('shake', 'Tremer a tela') + ck('refineWheel', 'Animação da roleta de refino') + '<p class="mut cfg-note">Desative para resolver o aprimoramento imediatamente. O resultado, custo e chance não mudam.</p>' + ck('shadows', 'Sombras (recarregue a página)') + ck('hq', 'Alta qualidade (recarregue a página)') + '<p class="mut cfg-note">O personagem atual é salvo separadamente das configurações.</p><button class="pri" data-act="save">💾 Salvar personagem agora</button><button data-act="win" data-w="menu">◂ Voltar</button>';
@@ -3333,7 +3333,7 @@ const ACT = {
   dnext() { dialogNext(); }, dopt(d) { dialogOpt(+d.i); },
   skill(d) { useSkill(+d.i); }, pot(d) { usePotion(d.k); }, dodge() { dodge(); }, act() { const o = PL.interact; if (o) interact(o); else attackNearest(); },
   menu(d) { openWin(d.w); },
-  setdiff(d) { if (BOSSF || ARENA.on) return toast('Termine a luta antes de trocar a dificuldade', '#ff7a7a'); P.diff = +d.i; spawnAll(); calc(); AU.play('quest'); banner('Dificuldade: ' + DF().n, DF().d, 3); saveGame(); refreshWin(); },
+  setdiff() { toast('🔒 A dificuldade fica fixa depois que o personagem é criado.', '#ffb040'); },
   arena() { arenaStart(); }, rush() { arenaStart('rush'); }, mini() { closeWin(); openMini(); }, cine() { closeWin(); playCine(false); }, arenaquit() { closeWin(); arenaEnd(true); },
 };
 document.addEventListener('click', e => {
@@ -3545,7 +3545,7 @@ function validItem(it) {
   return Object.entries(it.af).every(([k, v]) => AFX[k] && finiteNumber(v, -10000, 10000));
 }
 function validSave(v) {
-  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || (!('chests' in v) || !isRecord(v.chests)) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
+  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || (!('chests' in v) || !isRecord(v.chests)) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || typeof v.diffLocked !== 'boolean' || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
   if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
@@ -3562,6 +3562,9 @@ function migrateSave(v) {
   // Os baús persistentes foram adicionados depois da 2.6.3.
   if (!isRecord(migrated.chests)) migrated.chests = {};
   if (!Number.isSafeInteger(migrated.lastSaveAt)) migrated.lastSaveAt = 0;
+  // A dificuldade escolhida na criação fica permanente para evitar trocar
+  // a progressão do personagem depois de começar a aventura.
+  migrated.diffLocked = true;
   return migrated;
 }
 function validOrBackup(slot, raw) {
@@ -3764,7 +3767,16 @@ function drawCreate() {
   $('#crBack').onclick = () => { P = null; if (PL.o) { PL.g.remove(PL.o.g); PL.o = null; } showTitle(); };
   $('#crGo').onclick = () => {
     const name = CR.name.trim() || (CR.f ? 'Aurora' : 'Arthur');
-    P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }); P.diff = CR.diff; store.set('aethra3d_last', SLOT);
+    P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }); P.diff = CR.diff;
+    if (name.toUpperCase() === 'GABRIEL') {
+      P.lv = 100; P.gold = 1000000; P.pts = 0; P.spts = 0;
+      for (const s of SKILLS[P.cls]) if (s.lv <= P.lv) P.sk[s.id] = 1;
+      const armor = genItem(100, 'armadura', 4);
+      armor.af = { atk: 100, hp: 1000, def: 100 };
+      P.eq.armadura = armor;
+      toast('🔐 Código GABRIEL ativado: Nv 100 e Armadura do Criador equipada!', '#ffd166');
+    }
+    store.set('aethra3d_last', SLOT);
     startGame(true);
   };
 }
