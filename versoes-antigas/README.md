@@ -75,7 +75,7 @@ Versão preservada antes da correção principal do salvamento manual pelas Conf
 
 ## Versões posteriores
 
-As versões **2.6.23 a 2.6.27** foram publicadas na raiz do repositório, mas não tinham sido arquivadas nesta pasta. O próximo snapshot arquivado é a **2.6.28**, já incluído abaixo.
+As versões **2.6.23 a 2.6.27** foram publicadas na raiz do repositório, mas não tinham sido arquivadas nesta pasta. Os snapshots seguintes, **2.6.28** e **2.6.29**, estão incluídos abaixo.
 
 ### Aethra Online 2.6.28
 Snapshot completo da versão que:
@@ -87,6 +87,9 @@ Snapshot completo da versão que:
 - substitui as cavernas por oito baús fixos espalhados pelo mapa;
 - exibe os baús também como marcadores no mapa;
 - preserva as correções de salvamento, roleta de refino e demais melhorias anteriores.
+
+### Aethra Online 2.6.29
+Snapshot completo da versão publicada após a correção do validador `lastSaveAt`, que impedia salvar personagens normalmente. Mantém as funcionalidades da 2.6.28, incluindo a dificuldade Gabriel e o bônus secreto associado à criação do personagem.
 
 ## Observação
 
