@@ -18,7 +18,13 @@
 - **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
 - **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
 
-A versão integrada ao Arcade é identificada como **RPG 2.6.28** e aparece no catálogo como **Aethra Online**.
+## Versão atual
+
+A versão atual integrada ao Arcade é a **RPG 2.6.28** e aparece no catálogo como **Aethra Online**.
+
+## Favorita do criador
+
+A versão **RPG 2.6.3** é a favorita do criador. Ela representa uma fase marcante do desenvolvimento e continua preservada na pasta [`versoes-antigas`](./versoes-antigas/), junto com o histórico das versões arquivadas.
 
 ## O que foi melhorado nesta separação
 
