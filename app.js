@@ -133,7 +133,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (('ontouchstart' in window) && navigator.maxTouchPoints > 0);
 const store = {
   get(k) { try { return JSON.parse(arcadeStorage.getItem(k)); } catch (e) { return null; } },
-  set(k, v) { try { arcadeStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  set(k, v) { try { return arcadeStorage.setItem(k, JSON.stringify(v)) === true; } catch (e) { return false; } },
   del(k) { try { arcadeStorage.removeItem(k); } catch (e) { } }
 };
 
@@ -3819,10 +3819,17 @@ function saveGame() {
   if (!P || GAME === 'title' || GAME === 'create' || !P.name) return;
   P.x = PL.x; P.z = PL.z; if (PL.dead) P.hp = 1;
   P.lastSaveAt = Date.now();
-  if (!validSave(P)) { console.warn('Save rejeitado: schema inválido'); return; }
-  const key = slotKey(SLOT), previous = store.get(key);
+  const normalized = migrateSave(P);
+  if (!validSave(normalized)) { console.warn('Save rejeitado: schema inválido'); return false; }
+  P = normalized;
+  const key = slotKey(SLOT), previous = migrateSave(store.get(key));
   if (validSave(previous)) store.set(key + SAVE_BACKUP_SUFFIX, previous);
-  store.set(key, P);
+  const saved = store.set(key, P);
+  if (!saved) {
+    console.warn('Save não persistido: armazenamento local indisponível');
+    warnStorageUnavailable();
+  }
+  return saved;
 }
 setInterval(() => { if (GAME === 'play') saveGame(); }, 15000);
 addEventListener('beforeunload', saveGame);
