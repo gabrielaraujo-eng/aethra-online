@@ -106,7 +106,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.11';
+const GAME_VERSION = '2.6.12';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -1348,7 +1348,12 @@ function human(o) {
   if (!o.noMouth) b.box(.16, .04, .02, o.mouth || '#7a3a2a', 0, 1.9, .285);
   if (o.ears === 'goblin') { b.cone4(.09, .42, skin, -.42, 2.12, 0, 0, 0, Math.PI / 2); b.cone4(.09, .42, skin, .42, 2.12, 0, 0, 0, -Math.PI / 2); }
   if (o.nose) b.cone4(.07, .26, skin, 0, 2.0, .38, Math.PI / 2);
-  if (o.beard) { b.box(.5, .42, .14, o.beard, 0, 1.86, .28); b.box(.3, .22, .12, o.beard, 0, 1.6, .27); }
+  if (o.beard) {
+    const style = o.beardStyle || 'full';
+    if (style === 'short') b.box(.44, .25, .1, o.beard, 0, 1.82, .29);
+    else if (style === 'goatee') { b.box(.34, .08, .08, o.beard, 0, 1.88, .3); b.box(.2, .22, .1, o.beard, 0, 1.7, .29); }
+    else { b.box(.5, .42, .14, o.beard, 0, 1.86, .28); b.box(.3, .22, .12, o.beard, 0, 1.6, .27); }
+  }
   if (o.mustache) b.box(.36, .07, .06, o.mustache, 0, 1.96, .3);
   if (o.wrap) [1.95, 2.2].forEach(y => b.box(.62, .06, .58, o.wrap, 0, y, 0));
   const hair = o.hair || '#5a3a1a';
@@ -2202,6 +2207,7 @@ scene.add(PL.g);
 function playerLook() {
   const ar = P.eq.armadura, hl = P.eq.elmo, ct = ar ? ar.t : 0, L = P.look;
   const o = { skin: L.skin, hair: L.hair, hs: L.hs, shirt: ar ? ACOL[ct] : CLS[P.cls].c, pants: ar ? '#3a3448' : '#4a3a2a', boots: '#3a2a1a', belt: '#3a2a1a' };
+  if (L.beard) { o.beard = L.hair; o.beardStyle = L.beard; }
   if (ar && ar.r >= 2) o.trim = TCOL[ct]; if (ar && ct >= 3) o.pads = TCOL[ct]; if (ar && ar.r >= 3) o.cape = RAR[ar.r].c;
   if (hl) o.helm = hl.t; else if (P.cls === 'm') o.wizhat = ar ? ACOL[ct] : '#4a3a9a';
   if (P.cls === 'a') o.quiver = 1; if (P.cls === 'm') { o.robe = ar ? ACOL[ct] : '#4a3a9a'; o.robeTrim = TCOL[ct]; }
@@ -3481,8 +3487,9 @@ CV.addEventListener('wheel', e => { CAM.tdist = clamp(CAM.tdist + e.deltaY * .02
 })();
 
 /* ---------- Telas: título, criação, introdução, morte, final ---------- */
-const LOOK = { skin: ['#f7dcc4', '#f1c9a0', '#e0a882', '#c68a5e', '#8d5a3c', '#5a3a28'], hair: ['#1a1a1a', '#5a3a1a', '#a0622a', '#d9a03a', '#d9542a', '#eeeeee', '#3a5ad9', '#c04a9a'], hs: ['short', 'spiky', 'long', 'braids', 'bun', 'bald'] };
+const LOOK = { skin: ['#f7dcc4', '#f1c9a0', '#e0a882', '#c68a5e', '#8d5a3c', '#5a3a28'], hair: ['#1a1a1a', '#5a3a1a', '#a0622a', '#d9a03a', '#d9542a', '#eeeeee', '#3a5ad9', '#c04a9a'], hs: ['short', 'spiky', 'long', 'braids', 'bun', 'bald'], beard: [null, 'short', 'full', 'goatee'] };
 const HSN = { short: 'Curto', spiky: 'Espetado', long: 'Longo', braids: 'Tranças', bun: 'Coque', bald: 'Careca' };
+const BDN = { short: 'Curta', full: 'Cheia', goatee: 'Cavanhaque' };
 
 /* ---------- Exportar / importar personagem (para jogar em outro aparelho) ---------- */
 const SAVE_SCHEMA_VERSION = 2;
@@ -3497,7 +3504,7 @@ function validItem(it) {
   return Object.entries(it.af).every(([k, v]) => AFX[k] && finiteNumber(v, -10000, 10000));
 }
 function validSave(v) {
-  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
+  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
   if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
@@ -3679,11 +3686,11 @@ function showModes() {
   });
 }
 function showCreate() {
-  GAME = 'create'; CR = { cls: 'w', f: 0, skin: 1, hair: 1, hs: 0, name: '', diff: 1 };
+  GAME = 'create'; CR = { cls: 'w', f: 0, skin: 1, hair: 1, hs: 0, beard: 0, name: '', diff: 1 };
   P = newChar('', 'w', 0, {}); crPreview();
   drawCreate();
 }
-function crPreview() { P.cls = CR.cls; P.f = CR.f; P.look = { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs] }; buildPlayer(); PL.x = 0; PL.z = 7; PL.ry = 0; }
+function crPreview() { P.cls = CR.cls; P.f = CR.f; P.look = { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }; buildPlayer(); PL.x = 0; PL.z = 7; PL.ry = 0; }
 function drawCreate() {
   const c = CLS[CR.cls], sw = (k, arr) => arr.map((v, i) => `<button class="sw ${CR[k] === i ? 'on' : ''}" style="background:${v}" data-cr="${k}" data-v="${i}"></button>`).join('');
   $('#title').innerHTML = `<div class="create"><h2>Crie seu personagem</h2>
@@ -3694,6 +3701,7 @@ function drawCreate() {
   <h4>Aparência</h4><div class="row"><button class="${!CR.f ? 'on' : ''}" data-cr="f" data-v="0">Masculino</button><button class="${CR.f ? 'on' : ''}" data-cr="f" data-v="1">Feminino</button></div>
   <small>Pele</small><div class="row">${sw('skin', LOOK.skin)}</div><small>Cabelo</small><div class="row">${sw('hair', LOOK.hair)}</div>
   <small>Penteado</small><div class="row">${LOOK.hs.map((h, i) => `<button class="${CR.hs === i ? 'on' : ''}" data-cr="hs" data-v="${i}">${HSN[h]}</button>`).join('')}</div>
+  <small>Barba</small><div class="row"><button class="${CR.beard === 0 ? 'on' : ''}" data-cr="beard" data-v="0">Nenhuma</button>${LOOK.beard.slice(1).map((b, i) => `<button class="${CR.beard === i + 1 ? 'on' : ''}" data-cr="beard" data-v="${i + 1}">${BDN[b]}</button>`).join('')}</div>
   <h4>Dificuldade</h4><div class="row">${DIFF.map((d, i) => `<button class="${CR.diff === i ? 'on' : ''}" style="color:${d.c}" data-cr="diff" data-v="${i}">${d.n}</button>`).join('')}</div><p class="mut">${DIFF[CR.diff].d} Dá para trocar depois no menu.</p>
   <div class="row end"><button id="crBack">◂ Voltar</button><button class="pri big" id="crGo">Começar aventura ▸</button></div></div>`;
   $('#crn').oninput = e => CR.name = e.target.value;
@@ -3701,7 +3709,7 @@ function drawCreate() {
   $('#crBack').onclick = () => { P = null; if (PL.o) { PL.g.remove(PL.o.g); PL.o = null; } showTitle(); };
   $('#crGo').onclick = () => {
     const name = CR.name.trim() || (CR.f ? 'Aurora' : 'Arthur');
-    P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs] }); P.diff = CR.diff; store.set('aethra3d_last', SLOT);
+    P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }); P.diff = CR.diff; store.set('aethra3d_last', SLOT);
     startGame(true);
   };
 }
