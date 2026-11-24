@@ -20,7 +20,7 @@
 
 ## Versão atual
 
-A versão atual integrada ao Arcade é a **RPG 2.6.28** e aparece no catálogo como **Aethra Online**.
+A versão atual integrada ao Arcade é a **RPG 2.6.29** e aparece no catálogo como **Aethra Online**.
 
 ## Favorita do criador
 
