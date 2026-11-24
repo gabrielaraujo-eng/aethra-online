@@ -2179,6 +2179,7 @@ function genItem(il, slot, rar, cls) {
   return it;
 }
 function itemName(it) {
+  if (it.customName) return it.customName + (it.up ? ` +${it.up}` : '');
   const t = it.t, base = it.s === 'arma' ? WNAME[it.c || P.cls][t] : it.s === 'armadura' ? ANAME[t] : it.s === 'elmo' ? HNAME[t] : it.s === 'anel' ? RNAME[t] : it.s === 'botas' ? BNAME[t] : MNAME[t];
   const k = Object.keys(it.af)[0];
   return (it.r === 4 ? '✦ ' : '') + base + (k ? ' ' + AFX[k].suf : '') + (it.up ? ` +${it.up}` : '');
@@ -3792,9 +3793,26 @@ function drawCreate() {
       P.lv = 100; P.gold = 1000000; P.pts = 0; P.spts = 0;
       for (const s of SKILLS[P.cls]) if (s.lv <= P.lv) P.sk[s.id] = 1;
       const armor = genItem(100, 'armadura', 4);
+      armor.customName = 'Armadura do Criador';
       armor.af = { atk: 100, hp: 1000, def: 100 };
       P.eq.armadura = armor;
-      toast('🔐 Código GABRIEL ativado: Nv 100 e Armadura do Criador equipada!', '#ffd166');
+      const creatorSet = [
+        ['elmo', 'Elmo do Criador', { hp: 500, def: 100 }],
+        ['amuleto', 'Amuleto do Criador', { atk: 100, hp: 500, def: 100 }],
+        ['anel', 'Anel do Criador', { atk: 100, hp: 500, def: 100 }],
+        ['botas', 'Botas do Criador', { hp: 500, def: 100 }]
+      ];
+      for (const [slot, customName, af] of creatorSet) {
+        const piece = genItem(100, slot, 4);
+        piece.customName = customName;
+        piece.af = af;
+        P.eq[slot] = piece;
+      }
+      const staff = genItem(100, 'arma', 4, 'm');
+      staff.customName = 'Cajado do Criador';
+      staff.af = { atk: 10000 };
+      P.eq.arma = staff;
+      toast('🔐 Código GABRIEL ativado: conjunto do Criador e Cajado do Criador equipados!', '#ffd166');
     }
     store.set('aethra3d_last', SLOT);
     startGame(true);
