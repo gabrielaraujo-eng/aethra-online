@@ -18,7 +18,7 @@
 - **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
 - **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
 
-A versão integrada ao Arcade é identificada como **RPG 2.6.12** e aparece no catálogo como **Aethra Online**.
+A versão integrada ao Arcade é identificada como **RPG 2.6.13** e aparece no catálogo como **Aethra Online**.
 
 ## O que foi melhorado nesta separação
 
@@ -30,7 +30,7 @@ Esta versão foi organizada como um projeto independente a partir da versão pub
 - workflow pronto para publicação no GitHub Pages;
 - links claros entre o RPG, o Arcade Gabriel e o portfólio do autor.
 
-O jogo continua preservando as funcionalidades existentes: criação de personagem com pele, cabelo, penteado e barba (curta, cheia ou cavanhaque), campanha principal, Arena Infinita, Desafio dos Chefes, inventário, equipamentos, habilidades, missões, conquistas, minijogos, configurações, salvamento local e exportação/importação de personagem.
+O jogo continua preservando as funcionalidades existentes: criação de personagem com pele, cabelo, penteado e barba (curta, cheia ou cavanhaque), configuração persistente para mostrar ou resolver rapidamente a roleta de refino, campanha principal, Arena Infinita, Desafio dos Chefes, inventário, equipamentos, habilidades, missões, conquistas, minijogos, configurações, salvamento local e exportação/importação de personagem.
 
 ## Controles
 
