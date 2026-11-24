@@ -126,7 +126,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.29';
+const GAME_VERSION = '2.6.30';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -2256,7 +2256,7 @@ scene.add(PL.g);
 function playerLook() {
   const ar = P.eq.armadura, hl = P.eq.elmo, ct = ar ? ar.t : 0, L = P.look;
   const o = { skin: L.skin, hair: L.hair, hs: L.hs, shirt: ar ? ACOL[ct] : CLS[P.cls].c, pants: ar ? '#3a3448' : '#4a3a2a', boots: '#3a2a1a', belt: '#3a2a1a' };
-  if (L.beard) { o.beard = L.hair; o.beardStyle = L.beard; }
+  if (L.beard) { o.beard = L.beardColor || L.hair; o.beardStyle = L.beard; }
   if (ar && ar.r >= 2) o.trim = TCOL[ct]; if (ar && ct >= 3) o.pads = TCOL[ct]; if (ar && ar.r >= 3) o.cape = RAR[ar.r].c;
   if (hl) o.helm = hl.t; else if (P.cls === 'm') o.wizhat = ar ? ACOL[ct] : '#4a3a9a';
   if (P.cls === 'a') o.quiver = 1; if (P.cls === 'm') { o.robe = ar ? ACOL[ct] : '#4a3a9a'; o.robeTrim = TCOL[ct]; }
@@ -3566,6 +3566,7 @@ function validItem(it) {
 }
 function validSave(v) {
   if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || (!('chests' in v) || !isRecord(v.chests)) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || typeof v.diffLocked !== 'boolean' || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || !Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
+  if (('beardColor' in v.look) && !LOOK.hair.includes(v.look.beardColor)) return false;
   if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
@@ -3579,6 +3580,7 @@ function validSave(v) {
 function migrateSave(v) {
   if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION) return v;
   const migrated = { ...v };
+  if (isRecord(migrated.look) && !('beardColor' in migrated.look) && LOOK.hair.includes(migrated.look.hair)) migrated.look = { ...migrated.look, beardColor: migrated.look.hair };
   // Os baús persistentes foram adicionados depois da 2.6.3.
   if (!isRecord(migrated.chests)) migrated.chests = {};
   if (!Number.isSafeInteger(migrated.lastSaveAt)) migrated.lastSaveAt = 0;
@@ -3764,13 +3766,13 @@ function showModes() {
   });
 }
 function showCreate() {
-  GAME = 'create'; CR = { cls: 'w', f: 0, skin: 1, hair: 1, hs: 0, beard: 0, name: '', diff: 1 };
+  GAME = 'create'; CR = { cls: 'w', f: 0, skin: 1, hair: 1, hs: 0, beard: 0, beardColor: null, name: '', diff: 1 };
   P = newChar('', 'w', 0, {}); crPreview();
   drawCreate();
 }
-function crPreview() { P.cls = CR.cls; P.f = CR.f; P.look = { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }; buildPlayer(); PL.x = 0; PL.z = 7; PL.ry = 0; }
+function crPreview() { P.cls = CR.cls; P.f = CR.f; P.look = { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard], beardColor: LOOK.hair[CR.beardColor ?? CR.hair] }; buildPlayer(); PL.x = 0; PL.z = 7; PL.ry = 0; }
 function drawCreate() {
-  const c = CLS[CR.cls], sw = (k, arr) => arr.map((v, i) => `<button class="sw ${CR[k] === i ? 'on' : ''}" style="background:${v}" data-cr="${k}" data-v="${i}"></button>`).join('');
+  const c = CLS[CR.cls], sw = (k, arr) => arr.map((v, i) => `<button class="sw ${(k === 'beardColor' && CR.beardColor == null ? CR.hair : CR[k]) === i ? 'on' : ''}" style="background:${v}" data-cr="${k}" data-v="${i}"></button>`).join('');
   $('#title').innerHTML = `<div class="create"><h2>Crie seu personagem</h2>
   <label>Nome<input id="crn" maxlength="14" placeholder="Digite um nome" value="${esc(CR.name)}"></label>
   <h4>Classe</h4><div class="clsrow">${Object.keys(CLS).map(k => `<button class="cls ${CR.cls === k ? 'on' : ''}" data-cr="cls" data-v="${k}"><i>${ic(k)}</i>${CLS[k].n[CR.f]}</button>`).join('')}</div>
@@ -3780,6 +3782,7 @@ function drawCreate() {
   <small>Pele</small><div class="row">${sw('skin', LOOK.skin)}</div><small>Cabelo</small><div class="row">${sw('hair', LOOK.hair)}</div>
   <small>Penteado</small><div class="row">${LOOK.hs.map((h, i) => `<button class="${CR.hs === i ? 'on' : ''}" data-cr="hs" data-v="${i}">${HSN[h]}</button>`).join('')}</div>
   <small>Barba</small><div class="row"><button class="${CR.beard === 0 ? 'on' : ''}" data-cr="beard" data-v="0">Nenhuma</button>${LOOK.beard.slice(1).map((b, i) => `<button class="${CR.beard === i + 1 ? 'on' : ''}" data-cr="beard" data-v="${i + 1}">${BDN[b]}</button>`).join('')}</div>
+  ${CR.beard ? `<small>Cor da barba</small><div class="row">${sw('beardColor', LOOK.hair)}</div>` : ''}
   <h4>Dificuldade</h4><div class="row">${DIFF.map((d, i) => `<button class="${CR.diff === i ? 'on' : ''}" style="color:${d.c}" data-cr="diff" data-v="${i}">${d.n}</button>`).join('')}</div><p class="mut">${DIFF[CR.diff].d} A dificuldade fica fixa depois que o personagem é criado.</p>
   <div class="row end"><button id="crBack">◂ Voltar</button><button class="pri big" id="crGo">Começar aventura ▸</button></div></div>`;
   $('#crn').oninput = e => CR.name = e.target.value;
@@ -3787,7 +3790,7 @@ function drawCreate() {
   $('#crBack').onclick = () => { P = null; if (PL.o) { PL.g.remove(PL.o.g); PL.o = null; } showTitle(); };
   $('#crGo').onclick = () => {
     const name = CR.name.trim() || (CR.f ? 'Aurora' : 'Arthur');
-    P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard] }); P.diff = CR.diff;
+    P = newChar(name, CR.cls, CR.f, { skin: LOOK.skin[CR.skin], hair: LOOK.hair[CR.hair], hs: LOOK.hs[CR.hs], beard: LOOK.beard[CR.beard], beardColor: LOOK.hair[CR.beardColor ?? CR.hair] }); P.diff = CR.diff;
     const gabrielCode = name.toUpperCase() === 'GABRIEL' && P.cls === 'm' && P.f === 0 && P.look.skin === LOOK.skin[0] && P.look.hair === LOOK.hair[5] && P.look.hs === 'braids' && P.look.beard === 'goatee' && P.diff === DIFF.length - 1;
     if (gabrielCode) {
       P.lv = 100; P.gold = 1000000; P.pts = 0; P.spts = 0;
