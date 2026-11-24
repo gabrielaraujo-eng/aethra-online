@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.21';
+const GAME_VERSION = '2.6.22';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -3555,9 +3555,21 @@ function validSave(v) {
   const validBounty = b => isRecord(b) && SP[b.sp] && integer(b.n, 1, 100000) && integer(b.c, 0, 100000) && integer(b.gold, 0, SAVE_LIMITS.maxGold) && integer(b.xp, 0, 1000000000) && (!('done' in b) || typeof b.done === 'boolean');
   return v.ways.every(n => integer(n, 0, WAYS.length - 1)) && v.bnt.every(validBounty) && v.bOff.every(validBounty);
 }
+function migrateSave(v) {
+  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION) return v;
+  const migrated = { ...v };
+  // Os baús persistentes foram adicionados depois da 2.6.3.
+  if (!isRecord(migrated.chests)) migrated.chests = {};
+  if (!Number.isSafeInteger(migrated.lastSaveAt)) migrated.lastSaveAt = 0;
+  return migrated;
+}
 function validOrBackup(slot, raw) {
-  if (validSave(raw)) return raw;
-  const backup = store.get(slotKey(slot) + SAVE_BACKUP_SUFFIX);
+  const candidate = migrateSave(raw);
+  if (validSave(candidate)) {
+    if (candidate !== raw) store.set(slotKey(slot), candidate);
+    return candidate;
+  }
+  const backup = migrateSave(store.get(slotKey(slot) + SAVE_BACKUP_SUFFIX));
   if (validSave(backup)) { store.set(slotKey(slot), backup); return backup; }
   return null;
 }
