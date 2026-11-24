@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.22';
+const GAME_VERSION = '2.6.23';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -3282,7 +3282,7 @@ const WR_ = {
   diff() { return `<p class="mut">Você pode trocar a dificuldade a qualquer momento (fora de lutas contra chefes). Os monstros do mundo renascem com a nova força.</p>` + DIFF.map((d, i) => `<div class="cons" style="border-color:${P.diff === i ? d.c : ''}"><span><b style="color:${d.c}">${d.n}</b><small>${d.d}</small></span>${P.diff === i ? '<b class="gold">Atual</b>' : `<button data-act="setdiff" data-i="${i}">Escolher</button>`}</div>`).join('') + '<button data-act="win" data-w="menu">◂ Voltar</button>'; },
   settings() {
     const sl = (k, n) => `<label class="cfg">${n}<input type="range" min="0" max="1" step=".05" value="${CFG[k]}" data-cfg="${k}"></label>`, ck = (k, n) => `<label class="cfg"><input type="checkbox" data-cfg="${k}" ${CFG[k] ? 'checked' : ''}> ${n}</label>`;
-    return sl('music', '🎵 Música') + sl('sfx', '🔊 Efeitos') + ck('dmg', 'Mostrar números de dano') + ck('shake', 'Tremer a tela') + ck('refineWheel', 'Animação da roleta de refino') + '<p class="mut cfg-note">Desative para resolver o aprimoramento imediatamente. O resultado, custo e chance não mudam.</p>' + ck('shadows', 'Sombras (recarregue a página)') + ck('hq', 'Alta qualidade (recarregue a página)') + '<button data-act="win" data-w="menu">◂ Voltar</button>';
+    return sl('music', '🎵 Música') + sl('sfx', '🔊 Efeitos') + ck('dmg', 'Mostrar números de dano') + ck('shake', 'Tremer a tela') + ck('refineWheel', 'Animação da roleta de refino') + '<p class="mut cfg-note">Desative para resolver o aprimoramento imediatamente. O resultado, custo e chance não mudam.</p>' + ck('shadows', 'Sombras (recarregue a página)') + ck('hq', 'Alta qualidade (recarregue a página)') + '<p class="mut cfg-note">O personagem atual é salvo separadamente das configurações.</p><button class="pri" data-act="save">💾 Salvar personagem agora</button><button data-act="win" data-w="menu">◂ Voltar</button>';
   },
   about() {
     const cls = CLS[P.cls].n[P.f];
@@ -3325,9 +3325,10 @@ const ACT = {
   credits() { showCredits(); },
   future() { showFuture(); },
   export() { saveGame(); closeWin(); exportSlot(SLOT); },
-  save() { saveGame();
-  if (P) arcadeReport(P.lv); toast('💾 Jogo salvo!', '#5fe08a'); },
-  totitle() { saveGame(); location.reload(); },
+  save() { const saved = saveGame();
+  if (!saved) return toast('⚠️ Não foi possível salvar o personagem. Verifique o armazenamento do navegador.', '#ff7a7a');
+  if (P) arcadeReport(P.lv); toast(`💾 ${P.name} salvo na vaga ${SLOT + 1}!`, '#5fe08a'); },
+  totitle() { if (!saveGame()) return toast('⚠️ Não foi possível salvar o personagem. Verifique o armazenamento do navegador.', '#ff7a7a'); location.reload(); },
   ngp() { closeWin(); startNGPlus(); },
   dnext() { dialogNext(); }, dopt(d) { dialogOpt(+d.i); },
   skill(d) { useSkill(+d.i); }, pot(d) { usePotion(d.k); }, dodge() { dodge(); }, act() { const o = PL.interact; if (o) interact(o); else attackNearest(); },
@@ -3828,6 +3829,10 @@ function saveGame() {
   if (!saved) {
     console.warn('Save não persistido: armazenamento local indisponível');
     warnStorageUnavailable();
+  } else {
+    // O título usa esta chave para o botão "Continuar"; atualize-a só depois
+    // de confirmar que o personagem realmente chegou ao armazenamento.
+    store.set('aethra3d_last', SLOT);
   }
   return saved;
 }
