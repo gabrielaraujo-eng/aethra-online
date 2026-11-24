@@ -45,7 +45,7 @@
   <section id="tframe" aria-label="Alvo selecionado" hidden><b></b><div class="bar hp"><i></i><span></span></div><small class="ex"></small></section>
   <section id="bossbar" aria-label="Barra de vida do chefe" hidden><b></b><div class="bar boss"><i></i><span></span></div></section>
   <div id="speech"></div>
-  <div id="mmwrap"><canvas id="mini" width="180" height="180"></canvas><div id="zone"></div><div id="gold"></div></div>
+  <div id="mmwrap"><canvas id="mini" width="180" height="180" aria-label="Mapa resumido da região atual"></canvas><div id="zone"></div><div id="gold"></div></div>
   <nav id="menubtns" aria-label="Menus do jogo">
     <button data-act="menu" data-w="inv" title="Mochila (I)" aria-label="Abrir mochila">🎒</button>
     <button data-act="menu" data-w="char" id="bC" title="Personagem (C)" aria-label="Abrir personagem">👤</button>
@@ -65,6 +65,8 @@
 <div id="banner" role="status" aria-live="assertive"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="tip" role="status" aria-live="polite"></div>
+<div id="combat-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="quest-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title" hidden></div>
 <div id="win" role="dialog" aria-modal="true" aria-label="Menu do jogo" hidden></div>
 <div id="overlay" hidden></div>

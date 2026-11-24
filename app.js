@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.17';
+const GAME_VERSION = '2.6.18';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -3118,7 +3118,7 @@ const KEYS = {}, JOY = { x: 0, y: 0, on: false };
 /* ---------- Mensagens ---------- */
 function toast(t, c) { const d = document.createElement('div'); d.setAttribute('role', 'status'); d.className = 'toast'; d.textContent = t; if (c) d.style.color = c; $('#toasts').appendChild(d); setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3200); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove(); }
 let _banT = 0;
-function banner(t, s = '', dur = 2.6) { const b = $('#banner'); b.innerHTML = `<b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}`; b.className = 'show'; clearTimeout(_banT); _banT = setTimeout(() => b.className = '', dur * 1000); }
+function banner(t, s = '', dur = 2.6) { const b = $('#banner'); const text = s ? `${t}. ${s}` : t; b.innerHTML = `<b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}`; b.className = 'show'; const live = /miss[aã]o|quest|contrato|di[aá]rio|recompensa/i.test(text) ? $('#quest-live') : /combate|chefe|onda|ataque|batalha|dano|⚔️|👑|☠️/.test(text) ? $('#combat-live') : null; if (live) live.textContent = text; clearTimeout(_banT); _banT = setTimeout(() => b.className = '', dur * 1000); }
 function log(html, cls) { const l = $('#chatlog'), d = document.createElement('div'); d.innerHTML = html; if (cls) d.className = cls; l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
 let _spT = 0;
 function speech(n, t) { const s = $('#speech'); s.innerHTML = `<b>${esc(n)}</b> ${esc(t)}`; s.className = 'show'; clearTimeout(_spT); _spT = setTimeout(() => s.className = '', 5000); }
