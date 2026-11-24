@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.18';
+const GAME_VERSION = '2.6.19';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -216,6 +216,11 @@ const ABYSS = {
   spawn: [1000, 74], exit: [1000, 80], arena: [1000, 215, 22], arenaExit: [1000, 234]
 };
 const SPAWN = [0, 7];
+const CAVES = [
+  { id: 'moon', n: 'Caverna da Lua', x: -52, z: -74, r: 5, reward: 70 },
+  { id: 'ember', n: 'Gruta das Brasas', x: 76, z: -151, r: 5, reward: 110 },
+  { id: 'frost', n: 'Gruta do Gelo Antigo', x: -119, z: 91, r: 5, reward: 150 }
+];
 
 /* ===================== DIFICULDADE ===================== */
 // hp/at: força dos monstros · xp/gold: recompensas · el: chance de elite · cd: recarga dos ataques de chefe
@@ -2069,6 +2074,25 @@ function buildCamps() {
   addBuilt(B, G);
 }
 
+/* ---------- Cavernas e baús exploráveis ---------- */
+function buildCaves() {
+  DYN.chests = [];
+  for (const cave of CAVES) {
+    const y = H(cave.x, cave.z), g = new T.Group(); g.position.set(cave.x, y, cave.z);
+    const rock = matC('#252633'), inner = matC('#090a12'), gold = matC('#b87932');
+    const arch = new T.Mesh(new T.TorusGeometry(3.1, .65, 8, 18, Math.PI), rock); arch.rotation.x = Math.PI / 2; arch.position.y = 2.4; g.add(arch);
+    const voidMesh = new T.Mesh(new T.CircleGeometry(2.5, 20), inner); voidMesh.rotation.x = -Math.PI / 2; voidMesh.position.y = .08; g.add(voidMesh);
+    [-2.7, 2.7].forEach(x => { const stone = new T.Mesh(new T.DodecahedronGeometry(1.15, 0), rock); stone.position.set(x, 1.1, 0); g.add(stone); });
+    scene.add(g); addCol(cave.x, cave.z, 1.2);
+    INTER.push({ kind: 'cave', id: cave.id, x: cave.x, z: cave.z, r: cave.r, n: cave.n });
+    const chest = new T.Group(); chest.position.set(cave.x + 2.4, H(cave.x + 2.4, cave.z) + .15, cave.z - 1.2);
+    const base = new T.Mesh(new T.BoxGeometry(1.5, .8, 1), gold); base.position.y = .4; chest.add(base);
+    const lid = new T.Mesh(new T.BoxGeometry(1.55, .25, 1.05), matC('#e0a84e')); lid.position.y = .93; chest.add(lid);
+    const lock = new T.Mesh(new T.BoxGeometry(.18, .3, .08), matC('#ffe7a0')); lock.position.set(0, .65, .54); chest.add(lock); scene.add(chest);
+    const chestId = cave.id + '-chest'; DYN.chests.push({ id: chestId, lid });
+    INTER.push({ kind: 'chest', id: chestId, cave: cave.n, x: cave.x + 2.4, z: cave.z - 1.2, r: 2.8, n: 'Baú de ' + cave.n });
+  }
+}
 /* ---------- Mapa do mundo (canvas) ---------- */
 const MAPC = document.createElement('canvas'); MAPC.width = MAPC.height = 480;
 function buildMapCanvas(col) {
@@ -2104,7 +2128,7 @@ function buildWorld() {
   const col = buildTerrain();
   buildRoads();
   // a estrada tem prioridade: remove distância de segmentos dentro de rochas etc.
-  buildVillage(); buildMarks(); buildCamps(); buildVegetation(); buildAbyss(); buildMapCanvas(col);
+  buildVillage(); buildMarks(); buildCamps(); buildCaves(); buildVegetation(); buildAbyss(); buildMapCanvas(col);
 }
 /* ===================== 07 · JOGO (entidades, combate, sistemas) ===================== */
 let P = null, S = null, GAME = 'title';
@@ -2123,7 +2147,7 @@ function newChar(name, cls, f, look) {
   return {
     v: 2, name, cls, f, look, lv: 1, xp: 0, gold: 60, pts: 0, attr: { pod: 0, vit: 0, agi: 0, sab: 0 }, sk: { [SKILLS[cls][0].id]: 1 }, spts: 0,
     hp: 9999, mp: 9999, inv: [], eq: {}, cons: { h1: 5, m1: 3, scroll: 2 }, mats: {}, q: 0, qc: 0, side: {}, bnt: [], bOff: [], bdone: 0,
-    boss: {}, ways: [0], ach: {}, qv: 2, lore: {}, diff: 1, arenaBest: 0, kills: 0, elites: 0, deaths: 0, time: 0, lastSaveAt: 0, ng: 0, x: SPAWN[0], z: SPAWN[1], exp: '', uid: 1, shop: null, shopT: -1
+    boss: {}, ways: [0], chests: {}, ach: {}, qv: 2, lore: {}, diff: 1, arenaBest: 0, kills: 0, elites: 0, deaths: 0, time: 0, lastSaveAt: 0, ng: 0, x: SPAWN[0], z: SPAWN[1], exp: '', uid: 1, shop: null, shopT: -1
   };
 }
 
@@ -2950,6 +2974,13 @@ function interact(o) {
   else if (o.kind === 'portal') {
     if (P.q < PORTAL_Q) return toast('O portal ainda está selado...', '#aaa');
     AU.play('tele'); fade(() => { placePlayer(ABYSS.spawn[0], ABYSS.spawn[1]); if (curQ().type === 'portal') completeMain(); banner('🌌 Fenda do Abismo', 'Nv 26–30 · Malvorath espera no fim do caminho', 3); musicZone(true); });
+  } else if (o.kind === 'cave') { banner('🪨 ' + o.n, 'Explore a entrada e procure o baú', 2.5); }
+  else if (o.kind === 'chest') {
+    if (P.chests[o.id]) return toast('Este baú já foi saqueado.', '#aaa');
+    const cave = CAVES.find(c => c.id + '-chest' === o.id); if (!cave) return;
+    P.chests[o.id] = true; P.gold += cave.reward; P.cons.h1 = (P.cons.h1 || 0) + 1;
+    const entry = DYN.chests && DYN.chests.find(c => c.id === o.id); if (entry) entry.lid.rotation.x = -.8;
+    AU.play('rare'); banner('🎁 Baú aberto', `+${cave.reward} ouro e uma Poção de Vida`, 3); log(`<b style="color:#ffe08a">Baú saqueado:</b> ${esc(o.cave)}`); saveGame();
   } else if (o.kind === 'arenaexit') { arenaEnd(true); }
   else if (o.kind === 'exit') { AU.play('tele'); fade(() => { placePlayer(-6.5, -7); musicZone(true); }); }
 }
@@ -3512,7 +3543,7 @@ function validItem(it) {
   return Object.entries(it.af).every(([k, v]) => AFX[k] && finiteNumber(v, -10000, 10000));
 }
 function validSave(v) {
-  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
+  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || (('beard' in v.look) && !LOOK.beard.includes(v.look.beard)) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || (!('chests' in v) || !isRecord(v.chests)) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
   if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
@@ -3757,7 +3788,7 @@ function startNGPlus() {
 /* ---------- Início do jogo ---------- */
 function startGame(isNew) {
   if (!P.qv) { P.q = qConv(P.q); P.qv = 2; }
-  P.lore = P.lore || {};
+  P.chests = P.chests || {}; P.lore = P.lore || {};
   closeWin(); $('#title').hidden = true; $('#hud').hidden = false;
   P.tut = P.tut || {}; P.cons = P.cons || {}; if (!P.exp) P.exp = '';
   SESSION_TIME = 0;
@@ -3934,6 +3965,7 @@ function loop() {
   if (DYN.blades) DYN.blades.rotation.z += dt * .8;
   DYN.portal.g.visible = !!P && P.q >= PORTAL_Q; DYN.portal.mat.uniforms.t.value = TT; DYN.exit.mat.uniforms.t.value = TT;
   if (DYN.portal.g.visible && R() < .5) FX.rise(DYN.portal.x + rn(-1.5, 1.5), .5, DYN.portal.z, '#b080ff', 1, .3, 2, 1, .4);
+  if (DYN.chests && P) DYN.chests.forEach(c => { const open = !!P.chests[c.id]; c.lid.rotation.x = open ? -.8 : 0; });
   DYN.ways.forEach((w, i) => { const on = P && P.ways.includes(i); w.mat.color.set(on ? '#4ad8ff' : '#5a5f6a'); w.rune.rotation.y = TT * (on ? 1.5 : .3); w.rune.position.y = w.y + 4.2 + Math.sin(TT * 2 + i) * .15; });
   PADD.update(dt); PNORM.update(dt);
   VEG_T.value = TT; WATER_MAT.emissiveIntensity = .35 + Math.sin(TT * 2) * .12; LAVA_MAT.color.setHSL(.06 + Math.sin(TT * 1.5) * .015, 1, .55 + Math.sin(TT * 2.3) * .05); DYN.exit2.mat.uniforms.t.value = TT;
