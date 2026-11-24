@@ -1,4 +1,5 @@
 const ARCADE_ORIGINS = new Set(['https://gabriel-lucio-arcade-c27ec.web.app']);
+const ARCADE_MESSAGE_TYPES = new Set(['arcade:request-save']);
 const STORAGE_VERSION_KEY = 'aethra3d_storage_version';
 let nativeStorage = null, storageAvailable = false, storageWarningShown = false;
 try {
@@ -29,6 +30,9 @@ function getArcadeParentOrigin() {
 const arcadeParentOrigin = getArcadeParentOrigin();
 function postToArcade(message) {
   if (!arcadeParentOrigin || window.parent === window || !ARCADE_ORIGINS.has(arcadeParentOrigin)) return false;
+  if (!message || typeof message !== 'object' || typeof message.type !== 'string') return false;
+  if (message.type === 'arcade:save' && (typeof message.snapshot !== 'string' || message.snapshot.length > 250000)) return false;
+  if (message.type === 'arcade:result' && (!Number.isSafeInteger(message.score) || message.score < 0 || message.score > 1000000000)) return false;
   window.parent.postMessage(message, arcadeParentOrigin);
   return true;
 }
@@ -67,7 +71,7 @@ const arcadeStorage = {
   }
 };
 function isTrustedArcadeMessage(event) {
-  return !!arcadeParentOrigin && event.source === window.parent && event.origin === arcadeParentOrigin && event.data && typeof event.data.type === 'string';
+  return !!arcadeParentOrigin && event.source === window.parent && event.origin === arcadeParentOrigin && event.data && typeof event.data === 'object' && ARCADE_MESSAGE_TYPES.has(event.data.type);
 }
 addEventListener('message', event => {
   if (!isTrustedArcadeMessage(event)) return;
@@ -106,7 +110,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.13';
+const GAME_VERSION = '2.6.14';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
