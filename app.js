@@ -59,6 +59,7 @@ function warnStorageUnavailable() {
 const arcadeStorage = {
   getItem: key => {
     if (storageAvailable && nativeStorage) { try { return nativeStorage.getItem(key); } catch { storageAvailable = false; } }
+    warnStorageUnavailable();
     return arcadeValues.get(key) ?? null;
   },
   setItem: (key, value) => {
@@ -110,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.14';
+const GAME_VERSION = '2.6.15';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
