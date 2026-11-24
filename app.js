@@ -50,6 +50,9 @@ function arcadePersist() {
   const snapshot = arcadeSnapshot();
   if (snapshot) postToArcade({ type: 'arcade:save', snapshot });
 }
+function persistSessionValues() {
+  try { window.name = JSON.stringify([...arcadeValues]); return true; } catch { return false; }
+}
 function warnStorageUnavailable() {
   if (!storageWarningShown && typeof toast === 'function' && $('#toasts')) {
     storageWarningShown = true;
@@ -59,16 +62,19 @@ function warnStorageUnavailable() {
 const arcadeStorage = {
   getItem: key => {
     if (storageAvailable && nativeStorage) { try { return nativeStorage.getItem(key); } catch { storageAvailable = false; } }
-    warnStorageUnavailable();
     return arcadeValues.get(key) ?? null;
   },
   setItem: (key, value) => {
     if (storageAvailable && nativeStorage) { try { nativeStorage.setItem(key, String(value)); arcadePersist(); return true; } catch { storageAvailable = false; } }
-    arcadeValues.set(key, String(value)); warnStorageUnavailable(); return false;
+    arcadeValues.set(key, String(value));
+    if (persistSessionValues()) return true;
+    warnStorageUnavailable(); return false;
   },
   removeItem: key => {
     if (storageAvailable && nativeStorage) { try { nativeStorage.removeItem(key); arcadePersist(); return true; } catch { storageAvailable = false; } }
-    arcadeValues.delete(key); warnStorageUnavailable(); return false;
+    arcadeValues.delete(key);
+    if (persistSessionValues()) return true;
+    warnStorageUnavailable(); return false;
   }
 };
 function isTrustedArcadeMessage(event) {
@@ -111,7 +117,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.24';
+const GAME_VERSION = '2.6.25';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -1441,7 +1447,7 @@ function weaponGroup(cls, tier, rar, up) {
   if (!gl.empty) grp.add(new T.Mesh(gl.build(), MAT.glow));
   const holder = new T.Group(); holder.add(grp);
   if (cls === 'w') { holder.position.set(0, -.82, .06); grp.rotation.x = Math.PI / 2; }
-  else if (cls === 'a') { holder.position.set(0, -.82, .04); grp.rotation.x = Math.PI / 2; grp.rotation.y = Math.PI / 2; }
+  else if (cls === 'a') { holder.position.set(0, -.82, .04); }
   else { holder.position.set(0, -.82, .06); }
   holder.userData.shiny = shiny; holder.userData.tc = tc;
   return holder;
@@ -1643,7 +1649,7 @@ function Hraw(x, z) {
   for (const f of FLATS) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + f.fall) h = f.y + (h - f.y) * sstep(f.r, f.r + f.fall, d); }
   for (const v of MARKS.volcanoes) { const d = Math.hypot(x - v.x, z - v.z); if (d < v.r) { h += v.h * Math.pow(1 - d / v.r, 1.4); const cr = v.r * .2; if (d < cr) h -= (1 - d / cr) * v.h * .45; } }
   const oa = MARKS.oasis, od = Math.hypot(x - oa.x, z - oa.z);
-  if (od < oa.r + 3) h = lerp(h, oa.y - 1.4, 1 - sstep(oa.r - 2, oa.r + 3, od));
+  if (od < oa.r + 3) h = lerp(h, oa.y - .45, 1 - sstep(oa.r - 2, oa.r + 3, od));
   for (const l of LAVA) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r + 2.5) h = lerp(h, l.y - .9, 1 - sstep(l.r - 1, l.r + 2.5, d)); }
   return h;
 }
@@ -1974,7 +1980,7 @@ function buildMarks() {
     B.box(3, 4, .6, '#3a2a1a', p.x, y + 2, p.z - 12.1);
     addCol(p.x, p.z, 12); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => addCol(p.x + a * 8.5, p.z + b * 8.5, 4.6)); }
   // oásis e lago gelado
-  { const oa = MARKS.oasis; disc(oa.x, oa.y - .45, oa.z, oa.r + .6, WATER_MAT); addCol(oa.x, oa.z, oa.r - .4);
+  { const oa = MARKS.oasis; disc(oa.x, oa.y - .45, oa.z, oa.r + .6, WATER_MAT);
     const lk = MARKS.lake, ly = H(lk.x, lk.z); disc(lk.x, ly + .04, lk.z, lk.r, ICE_MAT, 40).receiveShadow = true;
     ringOf(B, lk.x, lk.z, lk.r + 1, 14, (x, y, z) => B.geo(GEO.ico, '#e8f2fa', x, y + .2, z, wr(.6, 1.2), .5, wr(.6, 1.2))); }
   // vulcões e lava
@@ -2080,10 +2086,12 @@ function buildCaves() {
   for (const cave of CAVES) {
     const y = H(cave.x, cave.z), g = new T.Group(); g.position.set(cave.x, y, cave.z);
     const rock = matC('#252633'), inner = matC('#090a12'), gold = matC('#b87932');
-    const arch = new T.Mesh(new T.TorusGeometry(3.1, .65, 8, 18, Math.PI), rock); arch.rotation.x = Math.PI / 2; arch.position.y = 2.4; g.add(arch);
-    const voidMesh = new T.Mesh(new T.CircleGeometry(2.5, 20), inner); voidMesh.rotation.x = -Math.PI / 2; voidMesh.position.y = .08; g.add(voidMesh);
+    // A entrada é uma fachada vertical; a rotação anterior deixava o arco
+    // deitado como um buraco no chão e tornava a aproximação confusa.
+    const arch = new T.Mesh(new T.TorusGeometry(2.55, .48, 8, 18, Math.PI), rock); arch.position.set(0, 2.15, -.12); g.add(arch);
+    const voidMesh = new T.Mesh(new T.CircleGeometry(2.05, 20), inner); voidMesh.position.set(0, 2.05, .02); g.add(voidMesh);
     [-2.7, 2.7].forEach(x => { const stone = new T.Mesh(new T.DodecahedronGeometry(1.15, 0), rock); stone.position.set(x, 1.1, 0); g.add(stone); });
-    scene.add(g); addCol(cave.x, cave.z, 1.2);
+    scene.add(g); addCol(cave.x - 2.7, cave.z, .75); addCol(cave.x + 2.7, cave.z, .75);
     INTER.push({ kind: 'cave', id: cave.id, x: cave.x, z: cave.z, r: cave.r, n: cave.n });
     const chest = new T.Group(); chest.position.set(cave.x + 2.4, H(cave.x + 2.4, cave.z) + .15, cave.z - 1.2);
     const base = new T.Mesh(new T.BoxGeometry(1.5, .8, 1), gold); base.position.y = .4; chest.add(base);
