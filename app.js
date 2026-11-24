@@ -1,12 +1,18 @@
 const ARCADE_ORIGINS = new Set(['https://gabriel-lucio-arcade-c27ec.web.app']);
 const ARCADE_MESSAGE_TYPES = new Set(['arcade:request-save']);
 const STORAGE_VERSION_KEY = 'aethra3d_storage_version';
-let nativeStorage = null, storageAvailable = false, storageWarningShown = false;
+let nativeStorage = null, storageAvailable = false, sessionNativeStorage = null, sessionStorageAvailable = false, storageWarningShown = false, lastSaveFailure = null;
 try {
   nativeStorage = window.localStorage;
   const probe = '__aethra_storage_probe__';
   nativeStorage.setItem(probe, '1'); nativeStorage.removeItem(probe);
   storageAvailable = true;
+} catch {}
+try {
+  sessionNativeStorage = window.sessionStorage;
+  const probe = '__aethra_session_probe__';
+  sessionNativeStorage.setItem(probe, '1'); sessionNativeStorage.removeItem(probe);
+  sessionStorageAvailable = true;
 } catch {}
 const arcadeValues = new Map();
 try {
@@ -62,16 +68,19 @@ function warnStorageUnavailable() {
 const arcadeStorage = {
   getItem: key => {
     if (storageAvailable && nativeStorage) { try { return nativeStorage.getItem(key); } catch { storageAvailable = false; } }
+    if (sessionStorageAvailable && sessionNativeStorage) { try { return sessionNativeStorage.getItem(key); } catch { sessionStorageAvailable = false; } }
     return arcadeValues.get(key) ?? null;
   },
   setItem: (key, value) => {
     if (storageAvailable && nativeStorage) { try { nativeStorage.setItem(key, String(value)); arcadePersist(); return true; } catch { storageAvailable = false; } }
+    if (sessionStorageAvailable && sessionNativeStorage) { try { sessionNativeStorage.setItem(key, String(value)); return true; } catch { sessionStorageAvailable = false; } }
     arcadeValues.set(key, String(value));
     if (persistSessionValues()) return true;
     warnStorageUnavailable(); return false;
   },
   removeItem: key => {
     if (storageAvailable && nativeStorage) { try { nativeStorage.removeItem(key); arcadePersist(); return true; } catch { storageAvailable = false; } }
+    if (sessionStorageAvailable && sessionNativeStorage) { try { sessionNativeStorage.removeItem(key); return true; } catch { sessionStorageAvailable = false; } }
     arcadeValues.delete(key);
     if (persistSessionValues()) return true;
     warnStorageUnavailable(); return false;
@@ -117,7 +126,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.25';
+const GAME_VERSION = '2.6.26';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -3334,9 +3343,9 @@ const ACT = {
   future() { showFuture(); },
   export() { saveGame(); closeWin(); exportSlot(SLOT); },
   save() { const saved = saveGame();
-  if (!saved) return toast('⚠️ Não foi possível salvar o personagem. Verifique o armazenamento do navegador.', '#ff7a7a');
+  if (!saved) return toast(lastSaveFailure === 'schema' ? '⚠️ O save foi rejeitado por dados incompatíveis. Atualize o jogo e tente novamente.' : '⚠️ Não foi possível gravar o personagem nesta sessão. Tente Exportar personagem antes de fechar.', '#ff7a7a');
   if (P) arcadeReport(P.lv); toast(`💾 ${P.name} salvo na vaga ${SLOT + 1}!`, '#5fe08a'); },
-  totitle() { if (!saveGame()) return toast('⚠️ Não foi possível salvar o personagem. Verifique o armazenamento do navegador.', '#ff7a7a'); location.reload(); },
+  totitle() { if (!saveGame()) return toast(lastSaveFailure === 'schema' ? '⚠️ O save foi rejeitado por dados incompatíveis. Atualize o jogo e tente novamente.' : '⚠️ Não foi possível gravar o personagem nesta sessão. Tente Exportar personagem antes de fechar.', '#ff7a7a'); location.reload(); },
   ngp() { closeWin(); startNGPlus(); },
   dnext() { dialogNext(); }, dopt(d) { dialogOpt(+d.i); },
   skill(d) { useSkill(+d.i); }, pot(d) { usePotion(d.k); }, dodge() { dodge(); }, act() { const o = PL.interact; if (o) interact(o); else attackNearest(); },
@@ -3841,14 +3850,17 @@ function saveGame() {
   P.x = PL.x; P.z = PL.z; if (PL.dead) P.hp = 1;
   P.lastSaveAt = Date.now();
   const normalized = migrateSave(P);
-  if (!validSave(normalized)) { console.warn('Save rejeitado: schema inválido'); return false; }
+  lastSaveFailure = null;
+  if (!validSave(normalized)) { lastSaveFailure = 'schema'; console.warn('Save rejeitado: schema inválido'); return false; }
   P = normalized;
   const key = slotKey(SLOT), previous = migrateSave(store.get(key));
   if (validSave(previous)) store.set(key + SAVE_BACKUP_SUFFIX, previous);
-  const saved = store.set(key, P);
+  const written = store.set(key, P);
+  const saved = written && validSave(store.get(key));
   if (!saved) {
-    console.warn('Save não persistido: armazenamento local indisponível');
-    warnStorageUnavailable();
+    lastSaveFailure = 'storage';
+    console.warn(written ? 'Save rejeitado após a gravação: slot não pôde ser validado' : 'Save não persistido: nenhum armazenamento disponível');
+    if (!written) warnStorageUnavailable();
   } else {
     // O título usa esta chave para o botão "Continuar"; atualize-a só depois
     // de confirmar que o personagem realmente chegou ao armazenamento.
