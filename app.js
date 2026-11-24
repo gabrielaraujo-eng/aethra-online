@@ -111,7 +111,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.16';
+const GAME_VERSION = '2.6.17';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
