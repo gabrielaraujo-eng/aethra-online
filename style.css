@@ -90,7 +90,7 @@ ul.done{margin:0;padding-left:18px;color:var(--mut);font-size:.8rem;columns:2}
 .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.sitem{display:flex;flex-direction:column;gap:6px}
 #bigmap{width:100%;max-width:480px;aspect-ratio:1;border-radius:12px;display:block;margin:auto;border:2px solid #6a5a3a}
 .menu{display:flex;flex-direction:column;gap:8px}.menu button{padding:11px}
-.cfg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}.cfg input[type=range]{width:55%}
+.cfg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}.cfg input[type=range]{width:55%}.cfg-note{font-size:.76rem;margin:-2px 0 6px}
 .about-hero{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line2);border-radius:10px;background:#0004}.about-hero h3{margin:0;color:var(--gold);font-family:var(--ttl)}.about-hero p{margin:2px 0 0;font-size:.8rem}.about-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#4a3a8a,#1a1430);border:2px solid var(--gold)}.about-avatar .ic{width:1.7em;height:1.7em}.about h4{margin-top:14px}.about-note{font-size:.76rem;margin:10px 0 0}
 .help .st b{font-weight:400;color:#ddd}
 #overlay{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(#1a1030cc,#05030acc)}

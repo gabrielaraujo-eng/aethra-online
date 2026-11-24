@@ -106,7 +106,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
-const GAME_VERSION = '2.6.12';
+const GAME_VERSION = '2.6.13';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -150,8 +150,9 @@ function vnoise(x, z) {
 function fbm(x, z) { return vnoise(x, z) * .55 + vnoise(x * 2.07 + 5.3, z * 2.07 + 1.7) * .3 + vnoise(x * 4.3 + 9.1, z * 4.3 + 3.3) * .15; }
 
 // Configurações do jogador (salvas separadamente do personagem)
-const CFG = Object.assign({ music: .45, sfx: .7, shadows: !IS_TOUCH, hq: !IS_TOUCH, dmg: true, shake: true }, store.get('aethra3d_cfg') || {});
+const CFG = Object.assign({ music: .45, sfx: .7, shadows: !IS_TOUCH, hq: !IS_TOUCH, dmg: true, shake: true, refineWheel: true }, store.get('aethra3d_cfg') || {});
 const saveCfg = () => store.set('aethra3d_cfg', CFG);
+const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* ===================== 02 · DADOS DO JOGO ===================== */
 const VILLAGE_R = 24, WORLD_R = 216, ABYSS_X = 1000;
 
@@ -2848,12 +2849,14 @@ function refine(it) {
   P.gold -= c; if (st) P.cons.stone--;
   const ch = REFINE_CHANCE[it.up], ok = R() * 100 < ch;
   refreshWin();
-  spinWheel(ch, ok, it, () => {
+  const finish = () => {
     if (ok) { it.up++; AU.play('refOk'); banner('⚒️ Sucesso!', itemName(it), 2); if (it.up >= 7) ach('smith'); }
     else { AU.play('refFail'); if (it.up >= 5) { it.up--; banner('💥 Falhou...', 'O item caiu para +' + it.up, 2); } else banner('💥 Falhou...', 'Nada foi perdido', 2); }
     if (Object.values(P.eq).includes(it)) { buildPlayer(); calc(); }
     refreshWin();
-  });
+  };
+  if (!CFG.refineWheel || reducedMotion()) return finish();
+  spinWheel(ch, ok, it, finish);
 }
 /* ---------- Roleta da forja: verde = sucesso, azul = falha ---------- */
 const WHEEL = { on: false };
@@ -3242,7 +3245,7 @@ const WR_ = {
   diff() { return `<p class="mut">Você pode trocar a dificuldade a qualquer momento (fora de lutas contra chefes). Os monstros do mundo renascem com a nova força.</p>` + DIFF.map((d, i) => `<div class="cons" style="border-color:${P.diff === i ? d.c : ''}"><span><b style="color:${d.c}">${d.n}</b><small>${d.d}</small></span>${P.diff === i ? '<b class="gold">Atual</b>' : `<button data-act="setdiff" data-i="${i}">Escolher</button>`}</div>`).join('') + '<button data-act="win" data-w="menu">◂ Voltar</button>'; },
   settings() {
     const sl = (k, n) => `<label class="cfg">${n}<input type="range" min="0" max="1" step=".05" value="${CFG[k]}" data-cfg="${k}"></label>`, ck = (k, n) => `<label class="cfg"><input type="checkbox" data-cfg="${k}" ${CFG[k] ? 'checked' : ''}> ${n}</label>`;
-    return sl('music', '🎵 Música') + sl('sfx', '🔊 Efeitos') + ck('dmg', 'Mostrar números de dano') + ck('shake', 'Tremer a tela') + ck('shadows', 'Sombras (recarregue a página)') + ck('hq', 'Alta qualidade (recarregue a página)') + '<button data-act="win" data-w="menu">◂ Voltar</button>';
+    return sl('music', '🎵 Música') + sl('sfx', '🔊 Efeitos') + ck('dmg', 'Mostrar números de dano') + ck('shake', 'Tremer a tela') + ck('refineWheel', 'Animação da roleta de refino') + '<p class="mut cfg-note">Desative para resolver o aprimoramento imediatamente. O resultado, custo e chance não mudam.</p>' + ck('shadows', 'Sombras (recarregue a página)') + ck('hq', 'Alta qualidade (recarregue a página)') + '<button data-act="win" data-w="menu">◂ Voltar</button>';
   },
   about() {
     const cls = CLS[P.cls].n[P.f];
