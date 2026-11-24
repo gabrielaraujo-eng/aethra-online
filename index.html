@@ -84,14 +84,17 @@
   ];
   function loadScript(src, integrity, onload, fallback) {
     const tag = document.createElement('script');
+    let settled = false;
+    const finish = fn => (...args) => { if (settled) return; settled = true; clearTimeout(timer); fn(...args); };
+    const timer = setTimeout(() => tag.onerror(), 10000);
     tag.src = src;
     if (integrity) { tag.integrity = integrity; tag.crossOrigin = 'anonymous'; }
-    tag.onload = onload;
-    tag.onerror = () => {
+    tag.onload = finish(onload);
+    tag.onerror = finish(() => {
       tag.remove();
       if (fallback) return loadScript(fallback, '', onload, null);
-      document.getElementById('load').textContent = 'Não foi possível carregar as bibliotecas do jogo.';
-    };
+      document.getElementById('load').textContent = 'Não foi possível carregar as bibliotecas do jogo. Verifique sua conexão ou tente recarregar.';
+    });
     document.head.appendChild(tag);
   }
   function next(i) {
