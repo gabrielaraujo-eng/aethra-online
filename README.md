@@ -20,7 +20,7 @@
 
 ## Versão atual
 
-A versão atual integrada ao Arcade é a **RPG 2.6.30** e aparece no catálogo como **Aethra Online**.
+A versão atual integrada ao Arcade é a **RPG 2.6.31** e aparece no catálogo como **Aethra Online**.
 
 ## Favorita do criador
 
@@ -36,7 +36,7 @@ Esta versão foi organizada como um projeto independente a partir da versão pub
 - workflow pronto para publicação no GitHub Pages;
 - links claros entre o RPG, o Arcade Gabriel e o portfólio do autor.
 
-O jogo continua preservando as funcionalidades existentes: criação de personagem com pele, cabelo, penteado e barba (curta, cheia ou cavanhaque), agora com a cor da barba escolhida independentemente da cor do cabelo; configuração persistente para mostrar ou resolver rapidamente a roleta de refino, campanha principal, Arena Infinita, Desafio dos Chefes, inventário, equipamentos, habilidades, missões, conquistas, minijogos, configurações, salvamento local e exportação/importação de personagem.
+O jogo continua preservando as funcionalidades existentes: criação de personagem com pele, cabelo, penteado e barba (curta, cheia ou cavanhaque), agora com a cor da barba escolhida independentemente da cor do cabelo; progressão até o nível máximo 1000 com pontos de atributo e habilidade distribuíveis; configuração persistente para mostrar ou resolver rapidamente a roleta de refino, campanha principal, Arena Infinita, Desafio dos Chefes, inventário, equipamentos, habilidades, missões, conquistas, minijogos, configurações, salvamento local e exportação/importação de personagem.
 
 ## Controles
 
