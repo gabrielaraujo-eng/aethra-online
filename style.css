@@ -68,7 +68,7 @@ button.sm{padding:3px 8px;font-size:.78rem}
 #dlg .dn{font-family:var(--ttl);color:var(--gold);font-size:1.1rem;margin-bottom:6px}#dlg .dt{font-size:1.02rem;line-height:1.5;min-height:3em}
 #dlg .do{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#dlg small{position:absolute;right:14px;top:12px;color:var(--mut)}
 #win{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,96vw);max-height:88vh;display:flex;flex-direction:column;background:var(--panel2);border:2px solid var(--line);border-radius:16px;z-index:7;box-shadow:0 14px 50px #000c}
-#win.w-menu,#win.w-settings,#win.w-tele,#win.w-shop,#win.w-bounty,#win.w-help{width:min(520px,96vw)}#win.w-map{width:min(540px,96vw)}
+#win.w-menu,#win.w-settings,#win.w-about,#win.w-tele,#win.w-shop,#win.w-bounty,#win.w-help{width:min(520px,96vw)}#win.w-map{width:min(540px,96vw)}
 #win header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line2)}#win header b{flex:1;font-family:var(--ttl);font-size:1.1rem}#win header span{color:var(--gold);font-weight:800}
 #win section{overflow:auto;padding:12px 14px}#win h4{margin:12px 0 6px;color:var(--gold);display:flex;align-items:center;gap:8px}#win h4:first-child{margin-top:0}
 .cols{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}@media (max-width:640px){.cols{grid-template-columns:1fr}}
@@ -91,6 +91,7 @@ ul.done{margin:0;padding-left:18px;color:var(--mut);font-size:.8rem;columns:2}
 #bigmap{width:100%;max-width:480px;aspect-ratio:1;border-radius:12px;display:block;margin:auto;border:2px solid #6a5a3a}
 .menu{display:flex;flex-direction:column;gap:8px}.menu button{padding:11px}
 .cfg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}.cfg input[type=range]{width:55%}
+.about-hero{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line2);border-radius:10px;background:#0004}.about-hero h3{margin:0;color:var(--gold);font-family:var(--ttl)}.about-hero p{margin:2px 0 0;font-size:.8rem}.about-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#4a3a8a,#1a1430);border:2px solid var(--gold)}.about-avatar .ic{width:1.7em;height:1.7em}.about h4{margin-top:14px}.about-note{font-size:.76rem;margin:10px 0 0}
 .help .st b{font-weight:400;color:#ddd}
 #overlay{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(#1a1030cc,#05030acc)}
 #overlay.death{background:radial-gradient(#3a0a0acc,#0a0202ee)}#overlay.ending{background:radial-gradient(#fff2c855,#1a1030ee)}

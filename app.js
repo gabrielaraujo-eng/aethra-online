@@ -106,6 +106,7 @@ function arcadeReport(score) {
 
 /* ===================== 01 · BASE ===================== */
 const T = THREE;
+const GAME_VERSION = '2.6.11';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const R = Math.random;
@@ -120,6 +121,9 @@ const dist2d = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const angTo = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz);
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const fmt = n => { n = Math.floor(n); if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M'; if (n >= 1e5) return Math.round(n / 1e3) + 'k'; return n.toLocaleString('pt-BR'); };
+const duration = seconds => { seconds = Math.max(0, Math.floor(Number(seconds) || 0)); const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60; return h ? `${h}h ${String(m).padStart(2, '0')}min` : `${m}min ${String(s).padStart(2, '0')}s`; };
+const savedAtText = timestamp => { if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return 'Ainda não registrado'; return new Date(timestamp).toLocaleString('pt-BR'); };
+const savedAgeText = timestamp => { if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return 'Ainda não registrado'; const age = Math.max(0, Math.floor((Date.now() - timestamp) / 1000)); return age < 60 ? 'há menos de 1 min' : `há ${duration(age).replace(/\s\d+s$/, '')}`; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || (('ontouchstart' in window) && navigator.maxTouchPoints > 0);
 const store = {
@@ -2108,7 +2112,7 @@ function newChar(name, cls, f, look) {
   return {
     v: 2, name, cls, f, look, lv: 1, xp: 0, gold: 60, pts: 0, attr: { pod: 0, vit: 0, agi: 0, sab: 0 }, sk: { [SKILLS[cls][0].id]: 1 }, spts: 0,
     hp: 9999, mp: 9999, inv: [], eq: {}, cons: { h1: 5, m1: 3, scroll: 2 }, mats: {}, q: 0, qc: 0, side: {}, bnt: [], bOff: [], bdone: 0,
-    boss: {}, ways: [0], ach: {}, qv: 2, lore: {}, diff: 1, arenaBest: 0, kills: 0, elites: 0, deaths: 0, time: 0, ng: 0, x: SPAWN[0], z: SPAWN[1], exp: '', uid: 1, shop: null, shopT: -1
+    boss: {}, ways: [0], ach: {}, qv: 2, lore: {}, diff: 1, arenaBest: 0, kills: 0, elites: 0, deaths: 0, time: 0, lastSaveAt: 0, ng: 0, x: SPAWN[0], z: SPAWN[1], exp: '', uid: 1, shop: null, shopT: -1
   };
 }
 
@@ -3094,6 +3098,7 @@ function arenaEnd(leave) {
 }
 /* ===================== 08 · INTERFACE, CONTROLES E LAÇO PRINCIPAL ===================== */
 let HOVER = null, MODAL = null, WIN = null, WS = { sel: null, tab: 'inv' };
+let SESSION_TIME = 0;
 const KEYS = {}, JOY = { x: 0, y: 0, on: false };
 
 /* ---------- Mensagens ---------- */
@@ -3143,7 +3148,7 @@ function dialogOpt(k) { const o = DLGS.opts[k]; closeDialog(); if (o && o.f) o.f
 function closeDialog() { DLGS = null; $('#dlg').hidden = true; if (MODAL === 'dlg') MODAL = null; }
 
 /* ---------- Janelas ---------- */
-const WT = { inv: ['bag', 'Mochila'], char: ['char', 'Personagem'], skills: ['book', 'Habilidades'], quests: ['quest', 'Missões'], map: ['map', 'Mapa de Aethra'], shop: ['potH', 'Mercador Tobias'], forge: ['w', 'Forja da Brunhilda'], refine: ['stone', 'Refino'], tele: ['scrollb', 'Pedras de Teleporte'], bounty: ['quest', 'Quadro de Caçadas'], menu: ['gear', 'Menu'], settings: ['gear', 'Configurações'], help: ['atk', 'Controles'], diff: ['skull', 'Dificuldade'] };
+const WT = { inv: ['bag', 'Mochila'], char: ['char', 'Personagem'], skills: ['book', 'Habilidades'], quests: ['quest', 'Missões'], map: ['map', 'Mapa de Aethra'], shop: ['potH', 'Mercador Tobias'], forge: ['w', 'Forja da Brunhilda'], refine: ['stone', 'Refino'], tele: ['scrollb', 'Pedras de Teleporte'], bounty: ['quest', 'Quadro de Caçadas'], menu: ['gear', 'Menu'], settings: ['gear', 'Configurações'], about: ['star', 'Identificação e estatísticas'], help: ['atk', 'Controles'], diff: ['skull', 'Dificuldade'] };
 function openWin(w) { if (WIN === w) return closeWin(); WIN = w; MODAL = 'win'; $('#win').hidden = false; AU.play('open'); refreshWin(); }
 function closeWin() { WIN = null; $('#win').hidden = true; if (MODAL === 'win') MODAL = null; }
 function refreshWin() { if (!WIN || !P) return; const el = $('#win'); el.className = 'w-' + WIN; el.innerHTML = `<header><b>${ic(WT[WIN][0])} ${WT[WIN][1]}</b>${GAME === 'play' ? `<span>${ic('coin')} ${fmt(P.gold)}</span>` : ''}<button data-act="close" aria-label="Fechar">✖</button></header><section>${WR_[WIN]()}</section>`; if (WIN === 'map') drawBigMap(); }
@@ -3227,11 +3232,18 @@ const WR_ = {
       P.bOff.map((b, i) => `<div class="cons"><span>🎯 <b>Caçar ${b.n} × ${SP[b.sp].n}</b><small>${ZONES[SP[b.sp].z].n} · Recompensa: ${fmt(b.gold)}💰 + ${fmt(b.xp)} XP</small></span><button class="pri" data-act="bacc" data-i="${i}" ${P.bnt.length >= 3 ? 'disabled' : ''}>Aceitar</button></div>`).join('') +
       `<h4>Ativos (${P.bnt.length}/3)</h4>` + (P.bnt.map(b => `<div class="qbox"><b>Caçar ${SP[b.sp].n}</b>${bar(b.c, b.n)}</div>`).join('') || '<p class="mut">Nenhum.</p>');
   },
-  menu() { return `<div class="menu"><button class="pri" data-act="close">${ic('play')} Continuar</button><button data-act="win" data-w="diff">${ic('skull')} Dificuldade: ${DF().n}</button>${ARENA.on ? `<button data-act="arenaquit">${ic('infinity')} Sair da Arena</button>` : `<button data-act="arena">${ic('infinity')} Arena Infinita (recorde ${P.arenaBest || 0})</button><button data-act="rush">👑 Desafio dos Chefes (recorde ${P.rushBest || 0}/${RUSH.length})</button>`}<button data-act="mini">🎲 Minijogos da Taverna</button><button data-act="cine">🎬 Rever abertura</button><button data-act="win" data-w="settings">${ic('gear')} Configurações</button><button data-act="win" data-w="help">${ic('atk')} Controles</button><button data-act="save">${ic('scrollb')} Salvar agora</button><button data-act="export">📤 Exportar personagem</button><button data-act="future">🚀 Futuras atualizações / Ideias</button><button data-act="credits">🏆 Créditos</button>${P.q >= FINAL_Q - 1 ? `<button data-act="ngp">${ic('star')} Novo Jogo+</button>` : ''}<button data-act="totitle">${ic('map')} Voltar ao título</button></div>`; },
+  menu() { return `<div class="menu"><button class="pri" data-act="close">${ic('play')} Continuar</button><button data-act="win" data-w="about">${ic('star')} Identificação e estatísticas</button><button data-act="win" data-w="diff">${ic('skull')} Dificuldade: ${DF().n}</button>${ARENA.on ? `<button data-act="arenaquit">${ic('infinity')} Sair da Arena</button>` : `<button data-act="arena">${ic('infinity')} Arena Infinita (recorde ${P.arenaBest || 0})</button><button data-act="rush">👑 Desafio dos Chefes (recorde ${P.rushBest || 0}/${RUSH.length})</button>`}<button data-act="mini">🎲 Minijogos da Taverna</button><button data-act="cine">🎬 Rever abertura</button><button data-act="win" data-w="settings">${ic('gear')} Configurações</button><button data-act="win" data-w="help">${ic('atk')} Controles</button><button data-act="save">${ic('scrollb')} Salvar agora</button><button data-act="export">📤 Exportar personagem</button><button data-act="future">🚀 Futuras atualizações / Ideias</button><button data-act="credits">🏆 Créditos</button>${P.q >= FINAL_Q - 1 ? `<button data-act="ngp">${ic('star')} Novo Jogo+</button>` : ''}<button data-act="totitle">${ic('map')} Voltar ao título</button></div>`; },
   diff() { return `<p class="mut">Você pode trocar a dificuldade a qualquer momento (fora de lutas contra chefes). Os monstros do mundo renascem com a nova força.</p>` + DIFF.map((d, i) => `<div class="cons" style="border-color:${P.diff === i ? d.c : ''}"><span><b style="color:${d.c}">${d.n}</b><small>${d.d}</small></span>${P.diff === i ? '<b class="gold">Atual</b>' : `<button data-act="setdiff" data-i="${i}">Escolher</button>`}</div>`).join('') + '<button data-act="win" data-w="menu">◂ Voltar</button>'; },
   settings() {
     const sl = (k, n) => `<label class="cfg">${n}<input type="range" min="0" max="1" step=".05" value="${CFG[k]}" data-cfg="${k}"></label>`, ck = (k, n) => `<label class="cfg"><input type="checkbox" data-cfg="${k}" ${CFG[k] ? 'checked' : ''}> ${n}</label>`;
     return sl('music', '🎵 Música') + sl('sfx', '🔊 Efeitos') + ck('dmg', 'Mostrar números de dano') + ck('shake', 'Tremer a tela') + ck('shadows', 'Sombras (recarregue a página)') + ck('hq', 'Alta qualidade (recarregue a página)') + '<button data-act="win" data-w="menu">◂ Voltar</button>';
+  },
+  about() {
+    const cls = CLS[P.cls].n[P.f];
+    return `<div class="about"><div class="about-hero"><div class="about-avatar">${ic(P.cls)}</div><div><h3>Aethra Online</h3><p class="mut">RPG 2.5D · versão ${GAME_VERSION}</p></div></div>
+      <h4>Personagem</h4><div class="st"><span>Nome</span><b>${esc(P.name)}</b></div><div class="st"><span>Classe e nível</span><b>${cls} · Nv ${P.lv}${P.ng ? ` · NG+${P.ng}` : ''}</b></div><div class="st"><span>Dificuldade</span><b style="color:${DF().c}">${DF().n}</b></div>
+      <h4>Tempo de jogo</h4><div class="st"><span>Tempo total deste personagem</span><b>${duration(P.time)}</b></div><div class="st"><span>Tempo desta sessão</span><b>${duration(SESSION_TIME)}</b></div><div class="st"><span>Último salvamento</span><b>${savedAtText(P.lastSaveAt)}</b></div><div class="st"><span>Desde o último save</span><b>${savedAgeText(P.lastSaveAt)}</b></div>
+      <h4>Progresso</h4><div class="st"><span>Monstros derrotados</span><b>${fmt(P.kills)}</b></div><div class="st"><span>Conquistas</span><b>${achCount()}/${ACH.length}</b></div><div class="st"><span>Recordes</span><b>Arena ${P.arenaBest || 0} · Chefes ${P.rushBest || 0}/${RUSH.length}</b></div></div><p class="mut about-note">O tempo só avança durante a gameplay ativa. Menus, diálogos, pausa, tela de título e abas em segundo plano não contam.</p><button data-act="win" data-w="menu">◂ Voltar</button>`;
   },
   help() {
     return `<div class="help">${[['Andar', 'WASD / setas, ou clique no chão (segure para seguir o mouse)'], ['Atacar', 'Clique no monstro (ataque automático) · F ou Tab: alvo mais próximo'], ['Habilidades', '1 a 5'], ['Esquiva', 'Espaço ou Shift'], ['Poções', 'Q = vida · R = mana'], ['Interagir', 'E (falar, teleportar, portal)'], ['Câmera', 'Botão direito + arrastar: girar · Roda do mouse: zoom'], ['Janelas', 'I mochila · C personagem · K habilidades · J missões · M mapa'], ['Outros', 'B pergaminho de retorno · Enter chat · Esc menu'], ['Celular', 'Joystick à esquerda, botões à direita; arraste a tela para girar a câmera']].map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('')}</div><p class="mut">Dica: áreas vermelhas no chão mostram onde o ataque do chefe vai cair — saia delas!</p>` + (GAME === 'play' ? '<button data-act="win" data-w="menu">◂ Voltar</button>' : '<button data-act="close">◂ Voltar</button>');
@@ -3485,7 +3497,7 @@ function validItem(it) {
   return Object.entries(it.af).every(([k, v]) => AFX[k] && finiteNumber(v, -10000, 10000));
 }
 function validSave(v) {
-  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !integer(v.time, 0, 100000000000) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
+  if (!isRecord(v) || v.v !== SAVE_SCHEMA_VERSION || typeof v.name !== 'string' || !/\S/.test(v.name) || v.name.length > 32 || !CLS[v.cls] || !integer(v.f, 0, 1) || !isRecord(v.look) || !LOOK.skin.includes(v.look.skin) || !LOOK.hair.includes(v.look.hair) || !LOOK.hs.includes(v.look.hs) || !integer(v.lv, 1, SAVE_LIMITS.maxLevel) || !integer(v.xp, 0, 1000000000) || !integer(v.gold, 0, SAVE_LIMITS.maxGold) || !isRecord(v.attr) || !isRecord(v.sk) || !isRecord(v.cons) || !isRecord(v.mats) || !isRecord(v.eq) || !Array.isArray(v.inv) || v.inv.length > SAVE_LIMITS.maxItems || !isRecord(v.side) || !isRecord(v.boss) || !isRecord(v.ach) || !isRecord(v.lore) || !Array.isArray(v.ways) || !Array.isArray(v.bnt) || !Array.isArray(v.bOff) || !integer(v.q, 0, FINAL_Q) || !integer(v.qc, 0, 100000) || !integer(v.qv, 1, 2) || !integer(v.diff, 0, DIFF.length - 1) || !integer(v.arenaBest, 0, 100000) || !integer(v.rushBest || 0, 0, RUSH.length) || !integer(v.kills, 0, 1000000000) || !integer(v.elites, 0, 1000000000) || !integer(v.deaths, 0, 1000000000) || !finiteNumber(v.time, 0, 100000000000) || (!('lastSaveAt' in v) || Number.isSafeInteger(v.lastSaveAt)) || !integer(v.ng, 0, 100) || !finiteNumber(v.x, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !finiteNumber(v.z, -SAVE_LIMITS.maxCoordinate, SAVE_LIMITS.maxCoordinate) || !Number.isSafeInteger(v.uid) || v.uid < 1) return false;
   if (!Object.entries(v.attr).every(([k, n]) => ['pod', 'vit', 'agi', 'sab'].includes(k) && integer(n, 0, 100))) return false;
   if (!Object.entries(v.sk).every(([k, n]) => SKILLS[v.cls].some(x => x.id === k) && integer(n, 0, SK_MAX))) return false;
   if (!Object.entries(v.cons).every(([k, n]) => Object.prototype.hasOwnProperty.call(CONS, k) && integer(n, 0, 9999))) return false;
@@ -3730,6 +3742,7 @@ function startGame(isNew) {
   P.lore = P.lore || {};
   closeWin(); $('#title').hidden = true; $('#hud').hidden = false;
   P.tut = P.tut || {}; P.cons = P.cons || {}; if (!P.exp) P.exp = '';
+  SESSION_TIME = 0;
   calc(); buildPlayer(); buildHotbar(); spawnAll();
   if (P.hp <= 0 || P.hp > S.hp) P.hp = S.hp; if (P.mp > S.mp) P.mp = S.mp;
   const x = P.x > 600 && !onAbyss(P.x, P.z) ? ABYSS.spawn[0] : P.x, z = P.x > 600 && !onAbyss(P.x, P.z) ? ABYSS.spawn[1] : P.z;
@@ -3743,6 +3756,7 @@ function startGame(isNew) {
 function saveGame() {
   if (!P || GAME === 'title' || GAME === 'create' || !P.name) return;
   P.x = PL.x; P.z = PL.z; if (PL.dead) P.hp = 1;
+  P.lastSaveAt = Date.now();
   if (!validSave(P)) { console.warn('Save rejeitado: schema inválido'); return; }
   const key = slotKey(SLOT), previous = store.get(key);
   if (validSave(previous)) store.set(key + SAVE_BACKUP_SUFFIX, previous);
@@ -3877,7 +3891,8 @@ function loop() {
   const dt = Math.min(.05, clock.getDelta()); TT += dt;
   for (let i = LATER.length - 1; i >= 0; i--) { const l = LATER[i]; l.t -= dt; if (l.t <= 0) { LATER.splice(i, 1); try { l.f(); } catch (e) { console.error(e); } } }
   if (P && (GAME === 'play' || GAME === 'intro' || GAME === 'ending')) {
-    if (GAME === 'play') P.time += dt;
+    const activePlay = GAME === 'play' && !MODAL && !document.hidden && !PL.dead;
+    if (activePlay) { P.time += dt; SESSION_TIME += dt; }
     updatePlayer(dt, TT); updateMonsters(dt, TT); arenaUpdate(dt); questTick(); storyTick(); updateProj(dt); updateHaz(dt); updateLoot(dt); updateEnv(dt);
     if (!PL.dead && GAME === 'play' && !MODAL) {
       _hovT -= dt; if (_hovT <= 0) { _hovT = .1; const h = MDOWN ? null : pickAt(MPOS.x, MPOS.y); HOVER = h && h.sp ? h : null; CV.style.cursor = h ? (h.sp ? 'crosshair' : 'pointer') : 'default'; }
