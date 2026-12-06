@@ -1,6 +1,7 @@
 # Aethra Online
 
 > RPG 2.5D de exploração, evolução e aventura criado por [Gabriel Lúcio de Araújo](https://github.com/gabrielaraujo-eng).
+![Repository Size](https://img.shields.io/github/repo-size/gabrielaraujo-eng/aethra-online)
 
 <p align="center">
   <a href="https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/">
