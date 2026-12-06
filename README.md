@@ -6,6 +6,8 @@
 ![Languages Count](https://img.shields.io/github/languages/count/gabrielaraujo-eng/aethra-online)
 ![Code Size](https://img.shields.io/github/languages/code-size/gabrielaraujo-eng/aethra-online)
 ![Repository Size](https://img.shields.io/github/repo-size/gabrielaraujo-eng/aethra-online)
+![Link Checker](https://github.com/gabrielaraujo-eng/aethra-online/actions/workflows/link-checker.yml/badge.svg)
+![Deploy Status](https://github.com/gabrielaraujo-eng/aethra-online/actions/workflows/pages.yml/badge.svg)
 
 <p align="center">
   <a href="https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/">
