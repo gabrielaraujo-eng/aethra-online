@@ -16,12 +16,6 @@
 
 **Aethra Online** é uma aventura de navegador ambientada em um reino ameaçado pelo Abismo. Crie seu herói, explore a Vila de Aethra e suas regiões, converse com personagens, cumpra missões, evolua habilidades, equipe itens e enfrente os guardiões do Cristal da Aurora.
 
-## Jogar
-
-- **[Ver o código no GitHub](https://github.com/gabrielaraujo-eng/aethra-online)**
-- **[Abrir no Arcade Gabriel](https://gabriel-lucio-arcade-c27ec.web.app/arcade/jogos/rpg/)**
-- **[Ver o catálogo de jogos do Arcade](https://gabriel-lucio-arcade-c27ec.web.app/jogos/?id=rpg)**
-
 ## Versão atual
 
 A versão atual integrada ao Arcade é a **RPG 2.6.32** e aparece no catálogo como **Aethra Online**.
@@ -54,18 +48,6 @@ O jogo continua preservando as funcionalidades existentes: criação de personag
 | Conversa | `Enter` | toque nas opções |
 
 O jogo adapta a qualidade gráfica e os controles quando detecta uma tela touch. Para áudio, é necessário permitir a interação inicial do navegador.
-
-## Rodar localmente
-
-O projeto não precisa de build nem de dependências instaladas. Sirva a pasta por HTTP para que os módulos e os recursos do navegador funcionem normalmente:
-
-```bash
-python3 -m http.server 8000
-```
-
-Depois abra <http://localhost:8000>.
-
-Também é possível usar qualquer servidor estático, como o Live Server do VS Code. Abrir o arquivo diretamente com `file://` pode limitar alguns recursos do navegador.
 
 ## Stack
 
